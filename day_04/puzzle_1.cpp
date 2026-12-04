@@ -80,6 +80,7 @@ uint64_t getInstructionSet(const std::string& str) {
         if (fillQuestionMarks(sub1, sub2)) {
             if (compare(sub1, sub2) and i < ret) {
                 ret = i;
+                break;
             }
         }
     }
@@ -112,5 +113,3 @@ int main(int argc, char* argv[]) {
 
     return EXIT_SUCCESS;
 }
-
-// 8600

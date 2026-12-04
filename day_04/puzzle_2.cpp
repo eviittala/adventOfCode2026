@@ -77,11 +77,10 @@ uint64_t getInstructionSet(const std::string& str) {
     for (size_t i{1}; i < str.size(); ++i) {
         auto sub1 = str.substr(0, i);
         auto sub2 = str.substr(i);
-        // std::cout << sub1 << ", " << sub2 << std::endl;
         if (fillQuestionMarks(sub1, sub2)) {
             if (compare(sub1, sub2) and i < ret) {
-                // std::cout << "res: " << std::to_string(i) << " sub1: " << sub1 << std::endl;
                 ret = i;
+                break;
             }
         }
     }
