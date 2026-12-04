@@ -80,7 +80,7 @@ uint64_t getInstructionSet(const std::string &str) {
         // std::cout << sub1 << ", " << sub2 << std::endl;
         if (fillQuestionMarks(sub1, sub2)) {
             if (compare(sub1, sub2) and i < ret) {
-                std::cout << "res: " << std::to_string(i) << " sub1: " << sub1 << std::endl;
+                // std::cout << "res: " << std::to_string(i) << " sub1: " << sub1 << std::endl;
                 ret = i;
             }
         }
@@ -90,21 +90,21 @@ uint64_t getInstructionSet(const std::string &str) {
         ret = str.size();
     }
 
-    // if (ret == UINT64_MAX) {
-    std::cout << str << " ret: " << std::to_string(ret) << std::endl;
-    //}
+    if (ret == UINT64_MAX) {
+        std::cout << str << " ret: " << std::to_string(ret) << std::endl;
+    }
     return ret;
 }
 
 uint64_t getShortestSequence(const std::string &str) {
-    uint64_t ret{};
+    std::string newStr;
     std::istringstream is(str);
 
     for (std::string line; std::getline(is, line);) {
-        ret += getInstructionSet(line);
+        newStr += line;
     }
 
-    return ret;
+    return getInstructionSet(newStr);
 }
 
 int main(int argc, char *argv[]) {
