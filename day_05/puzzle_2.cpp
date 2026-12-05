@@ -5,6 +5,7 @@
 #include <regex>
 #include <set>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 constexpr char input_file[] = "input.txt";
@@ -37,8 +38,8 @@ std::vector<std::string> getButtons(const std::string& str) {
 }
 
 uint64_t doButton(const uint64_t val, const std::string& b) {
-    auto getFourDigit = [&val](const uint64_t newVal) {
-        if (4 < std::to_string(newVal).size()) {
+    auto getFourDigit = [&val](const uint64_t newVal) -> uint64_t {
+        if (9999 < newVal) {
             return val;
         }
         return newVal;
@@ -49,6 +50,7 @@ uint64_t doButton(const uint64_t val, const std::string& b) {
             return std::stoi(sm[1]);
         else {
             return getFourDigit(std::stoi(std::to_string(val) + sm[1].str()));
+            // return std::stoi(std::to_string(val) + sm[1].str());
         }
     }
     if (std::regex_match(b, sm, std::regex(R"(\[\*(\d+)\])"))) {
@@ -58,9 +60,10 @@ uint64_t doButton(const uint64_t val, const std::string& b) {
         return val / std::stoi(sm[1]);
     }
     if (std::regex_match(b, sm, std::regex(R"(\[oct\])"))) {
-        char buf[64];
-        std::sprintf(&buf[0], "%lo", val);
+        char buf[7]{};
+        std::sprintf(&buf[0], "%o", static_cast<uint32_t>(val));
         return getFourDigit(std::atoi(buf));
+        // return std::atoi(buf);
     }
     if (std::regex_match(b, sm, std::regex(R"(\[bksp\])"))) {
         return val / 10;
@@ -76,34 +79,32 @@ uint64_t doButton(const uint64_t val, const std::string& b) {
             }
         }
 
-        return getFourDigit(std::stoi(str));
+        // return getFourDigit(std::stoi(str));
+        return std::stoi(str);
     }
     std::cout << "ERROR: val: " << std::to_string(val) << " Button: " << b << std::endl;
     return 0;
 }
+std::set<uint64_t> vals;
+std::vector<std::string> b_t;
+std::map<std::pair<size_t, size_t>, bool> mem;
 
-std::set<uint64_t> getValues(const std::vector<std::string>& buttons) {
-    std::set<uint64_t> ret;
-    const size_t size = buttons.size();
-    std::vector<std::string> temp;
-    for (const auto& b : buttons) {
-        for (size_t i{}; i < size; ++i) {
-            temp.push_back(b);
-        }
+void getValues(uint64_t val, const size_t idx, const size_t size) {
+    if (size == 3 /* b_t.size()*/ /*or (mem.contains({idx, size}) and mem[{idx, size}] == true)*/) {
+        return;
     }
-    std::sort(std::begin(temp), std::end(temp));
+    //    if (mem.contains({idx, size}))
+    //        return;
 
-    do {
-        for (size_t i{1}; i < size; ++i) {
-            uint64_t val{};
-            for (size_t j{}; j < i; ++j) {
-                val = doButton(val, temp.at(j));
-                ret.insert(val);
-            }
-        }
-    } while (std::next_permutation(std::begin(temp), std::end(temp)));
+    const auto& b0 = b_t.at(idx);
+    const uint64_t t_val = val;
+    val = doButton(t_val, b0);
+    vals.insert(val);
 
-    return ret;
+    for (size_t i{}; i < b_t.size(); ++i) {
+        getValues(val, i, size + 1);
+    }
+    // mem[{idx, size}] = true;
 }
 
 uint64_t getSum(const std::set<uint64_t>& set) {
@@ -119,8 +120,20 @@ uint64_t getSum(const std::set<uint64_t>& set) {
 int main(int argc, char* argv[]) {
     const auto input = readInput();
     // std::cout << input;
-    const auto buttons = getButtons(input);
-    const auto values = getValues(buttons);
-    std::cout << std::format("Solution is {}", getSum(values)) << std::endl;
+    b_t = getButtons(input);
+    for (const auto& b : b_t) {
+        std::cout << b << std::endl;
+    }
+    // const auto values = getValues(buttons);
+    for (size_t i{}; i < b_t.size(); ++i) {
+        getValues(0, i, 0);
+    }
+    std::cout << std::format("Solution is {}", getSum(vals)) << std::endl;
     return EXIT_SUCCESS;
 }
+
+// 18375074
+//  3278129
+//  1530240
+// 35332647
+// 46305974
