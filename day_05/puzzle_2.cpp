@@ -88,24 +88,17 @@ uint64_t doButton(const uint64_t val, const std::string& b) {
 
 std::set<uint64_t> vals;
 std::vector<std::string> b_t;
-std::map<std::pair<size_t, size_t>, bool> mem;
 
 void getValues(uint64_t val, const size_t idx, const size_t size) {
-    if (size == b_t.size() /*or (mem.contains({idx, size}) and mem[{idx, size}] == true)*/) {
-        return;
-    }
-    //    if (mem.contains({idx, size}))
-    //        return;
-
     const auto& b0 = b_t.at(idx);
     const uint64_t t_val = val;
     val = doButton(t_val, b0);
-    vals.insert(val);
+    if (!vals.insert(val).second)
+        return;
 
     for (size_t i{}; i < b_t.size(); ++i) {
         getValues(val, i, size + 1);
     }
-    // mem[{idx, size}] = true;
 }
 
 uint64_t getSum(const std::set<uint64_t>& set) {
@@ -120,21 +113,10 @@ uint64_t getSum(const std::set<uint64_t>& set) {
 
 int main(int argc, char* argv[]) {
     const auto input = readInput();
-    // std::cout << input;
     b_t = getButtons(input);
-    for (const auto& b : b_t) {
-        std::cout << b << std::endl;
-    }
-    // const auto values = getValues(buttons);
     for (size_t i{}; i < b_t.size(); ++i) {
         getValues(0, i, 0);
     }
     std::cout << std::format("Solution is {}", getSum(vals)) << std::endl;
     return EXIT_SUCCESS;
 }
-
-// 18375074
-//  3278129
-//  1530240
-// 35332647
-// 46305974
