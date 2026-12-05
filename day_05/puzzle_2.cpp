@@ -50,7 +50,6 @@ uint64_t doButton(const uint64_t val, const std::string& b) {
             return std::stoi(sm[1]);
         else {
             return getFourDigit(std::stoi(std::to_string(val) + sm[1].str()));
-            // return std::stoi(std::to_string(val) + sm[1].str());
         }
     }
     if (std::regex_match(b, sm, std::regex(R"(\[\*(\d+)\])"))) {
@@ -63,7 +62,6 @@ uint64_t doButton(const uint64_t val, const std::string& b) {
         char buf[7]{};
         std::sprintf(&buf[0], "%o", static_cast<uint32_t>(val));
         return getFourDigit(std::atoi(buf));
-        // return std::atoi(buf);
     }
     if (std::regex_match(b, sm, std::regex(R"(\[bksp\])"))) {
         return val / 10;
@@ -79,7 +77,6 @@ uint64_t doButton(const uint64_t val, const std::string& b) {
             }
         }
 
-        // return getFourDigit(std::stoi(str));
         return std::stoi(str);
     }
     std::cout << "ERROR: val: " << std::to_string(val) << " Button: " << b << std::endl;
