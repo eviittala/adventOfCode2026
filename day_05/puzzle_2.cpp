@@ -85,12 +85,13 @@ uint64_t doButton(const uint64_t val, const std::string& b) {
     std::cout << "ERROR: val: " << std::to_string(val) << " Button: " << b << std::endl;
     return 0;
 }
+
 std::set<uint64_t> vals;
 std::vector<std::string> b_t;
 std::map<std::pair<size_t, size_t>, bool> mem;
 
 void getValues(uint64_t val, const size_t idx, const size_t size) {
-    if (size == 3 /* b_t.size()*/ /*or (mem.contains({idx, size}) and mem[{idx, size}] == true)*/) {
+    if (size == b_t.size() /*or (mem.contains({idx, size}) and mem[{idx, size}] == true)*/) {
         return;
     }
     //    if (mem.contains({idx, size}))
