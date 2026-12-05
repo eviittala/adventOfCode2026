@@ -1,0 +1,6 @@
+---
+If:
+  PathMatch: [.*\.h, .*\.hpp, .*\.c, .*\.cpp]
+CompileFlags:
+  Add: ['-std=c++23', '-Wall']
+---
