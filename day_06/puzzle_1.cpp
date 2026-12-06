@@ -33,6 +33,29 @@ Node getSubNode(const std::vector<Node>& nodes, const uint64_t id) {
     }
 }*/
 
+void connectTwoNodes(std::vector<Node>& nodes, const uint64_t id1, const uint64_t id2) {
+    if (auto it = std::find_if(std::begin(nodes), std::end(nodes),
+                               [id1](const Node& node) { return node.id == id1; });
+        it != std::end(nodes)) {
+        it->nextIds.push_back(id2);
+    } else {
+        Node node;
+        node.id = id1;
+        node.nextIds.push_back(id2);
+        nodes.push_back(node);
+    }
+    if (auto it = std::find_if(std::begin(nodes), std::end(nodes),
+                               [id2](const Node& node) { return node.id == id2; });
+        it != std::end(nodes)) {
+        it->nextIds.push_back(id1);
+    } else {
+        Node node;
+        node.id = id2;
+        node.nextIds.push_back(id1);
+        nodes.push_back(node);
+    }
+}
+
 std::vector<Node> buildNodes(const std::string& str) {
     std::vector<Node> ret;
     std::istringstream is(str);
@@ -41,39 +64,17 @@ std::vector<Node> buildNodes(const std::string& str) {
     for (std::string line; std::getline(is, line);) {
         std::smatch sm;
         if (std::regex_match(line, sm, re)) {
-            Node node;
             const uint64_t nodeId_0 = std::stoi(sm[1]);
-            node.id = nodeId_0;
             const uint64_t nodeId_1 = std::stoi(sm[2]);
-            node.nextIds.push_back(nodeId_1);
-            // std::string restNodes;
+            connectTwoNodes(ret, nodeId_0, nodeId_1);
             if (sm[3].matched) {
-                // restNodes = sm[3];
-                std::cout << "REST: " << sm[3] << std::endl;
                 std::istringstream is(sm[3]);
 
                 for (std::string s; std::getline(is, s, ',');) {
                     const uint64_t nextId = std::stoi(s);
-                    std::cout << "Building subnode: " << std::to_string(nextId) << std::endl;
-                    node.nextIds.push_back(nextId);
-                    if (auto it =
-                            std::find_if(std::begin(ret), std::end(ret),
-                                         [&nextId](const Node& node) { return node.id == nextId; });
-                        it != std::end(ret)) {
-                        // Node subNode;
-                        // it->id = nextId;
-                        it->nextIds.push_back(nodeId_0);
-
-                    } else {
-                        Node subNode;
-                        subNode.id = nextId;
-                        subNode.nextIds.push_back(nodeId_0);
-                        ret.push_back(subNode);
-                    }
+                    connectTwoNodes(ret, nodeId_0, nextId);
                 }
             }
-
-            ret.push_back(node);
         } else {
             std::cout << "ERROR canoot parse line: " << line << std::endl;
         }
@@ -108,24 +109,39 @@ std::vector<Node> getNewNodes(const std::vector<Node>& nodes, const std::set<uin
     return newNodes;
 }
 
+void removeNodes(std::vector<Node>& nodes, std::set<uint64_t>& set) {
+    std::set<uint64_t> ids;
+    for (const auto& s : set) {
+        const auto id = nodes.at(s).id;
+        ids.insert(id);
+        for (auto& node : nodes) {
+            auto& nextIds = node.nextIds;
+            if (auto it = std::ranges::find(nextIds, id); it != std::end(nextIds)) {
+                nextIds.erase(it);
+            }
+        }
+    }
+    for (const auto id : ids) {
+        if (auto it = std::ranges::find_if(nodes, [id](auto& node) { return node.id == id; });
+            it != std::end(nodes)) {
+            nodes.erase(it);
+        }
+    }
+}
+
 uint64_t findMiddle(std::vector<Node> nodes) {
 
     do {
         std::set<uint64_t> del;
-        for (const auto& node : nodes) {
-            const auto id = node.id;
-            const auto connections = node.nextIds.size();
+        for (size_t i{}; i < nodes.size(); ++i) {
+            const auto connections = nodes.at(i).nextIds.size();
             if (connections < 4) {
-                std::cout << "Removing: " << std::to_string(id)
-                          << " con: " << std::to_string(connections) << std::endl;
-                del.insert(id);
+                del.insert(i);
             }
         }
-        std::cout << std::endl;
-        nodes = getNewNodes(nodes, del);
+        removeNodes(nodes, del);
     } while (1 < nodes.size());
 
-    std::cout << "find middle " << std::to_string(nodes.size()) << std::endl;
     return nodes.front().id;
 }
 
@@ -141,10 +157,9 @@ void printNodes(const std::vector<Node>& nodes) {
 
 int main(int argc, char* argv[]) {
     const auto input = readInput();
-    std::cout << input;
+    // std::cout << input;
     const auto nodes = buildNodes(input);
-    printNodes(nodes);
-    std::cout << "Size of nodes: " << std::to_string(nodes.size()) << std::endl;
+    // printNodes(nodes);
     std::cout << std::format("Solution is {}", findMiddle(nodes)) << std::endl;
     return EXIT_SUCCESS;
 }
