@@ -24,15 +24,6 @@ std::string readInput() {
     return ret;
 }
 
-/*
-Node getSubNode(const std::vector<Node>& nodes, const uint64_t id) {
-    if (auto it = std::ranges::find(
-            nodes, id[](const uint64_t val) { return val == id; });
-        it != std::end(nodes)) {
-        return
-    }
-}*/
-
 void connectTwoNodes(std::vector<Node>& nodes, const uint64_t id1, const uint64_t id2) {
     if (auto it = std::find_if(std::begin(nodes), std::end(nodes),
                                [id1](const Node& node) { return node.id == id1; });
