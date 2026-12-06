@@ -6,6 +6,7 @@
 #include <regex>
 #include <set>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 constexpr char input_file[] = "input.txt";
@@ -74,66 +75,31 @@ std::vector<Node> buildNodes(const std::string& str) {
     return ret;
 }
 
-uint64_t getConnections(const uint64_t id, const std::vector<Node>& nodes) {
-    uint64_t ret{};
+std::vector<Node> nodes_t;
+std::unordered_map<uint64_t, uint64_t> visited;
 
-    for (const auto& node : nodes) {
-        if (node.id != id) {
-            if (const auto it = std::ranges::find(node.nextIds, id); it != std::end(node.nextIds)) {
-                ++ret;
+uint64_t getShortestDistance(const uint64_t id, const uint64_t idToFind, const uint64_t steps) {
+    if (id == idToFind) {
+        return steps;
+    }
+    if (visited.contains(id) and visited[id] <= steps) {
+        return UINT64_MAX;
+    }
+    visited[id] = steps;
+    uint64_t ret = UINT64_MAX;
+    if (const auto it =
+            std::ranges::find_if(nodes_t, [&id](const auto node) { return node.id == id; });
+        it != std::end(nodes_t)) {
+        for (const auto& nextId : it->nextIds) {
+            const auto val = getShortestDistance(nextId, idToFind, steps + 1);
+            if (val < ret) {
+                ret = val;
             }
         }
+    } else {
+        std::cout << "ERROR: cannot find node" << std::endl;
     }
-
     return ret;
-}
-
-std::vector<Node> getNewNodes(const std::vector<Node>& nodes, const std::set<uint64_t>& del) {
-    std::vector<Node> newNodes;
-
-    for (auto& node : nodes) {
-        if (const auto it = std::ranges::find(del, node.id); it == std::end(del)) {
-            newNodes.push_back(node);
-        }
-    }
-
-    return newNodes;
-}
-
-void removeNodes(std::vector<Node>& nodes, std::set<uint64_t>& set) {
-    std::set<uint64_t> ids;
-    for (const auto& s : set) {
-        const auto id = nodes.at(s).id;
-        ids.insert(id);
-        for (auto& node : nodes) {
-            auto& nextIds = node.nextIds;
-            if (auto it = std::ranges::find(nextIds, id); it != std::end(nextIds)) {
-                nextIds.erase(it);
-            }
-        }
-    }
-    for (const auto id : ids) {
-        if (auto it = std::ranges::find_if(nodes, [id](auto& node) { return node.id == id; });
-            it != std::end(nodes)) {
-            nodes.erase(it);
-        }
-    }
-}
-
-uint64_t findMiddle(std::vector<Node> nodes) {
-
-    do {
-        std::set<uint64_t> del;
-        for (size_t i{}; i < nodes.size(); ++i) {
-            const auto connections = nodes.at(i).nextIds.size();
-            if (connections < 4) {
-                del.insert(i);
-            }
-        }
-        removeNodes(nodes, del);
-    } while (1 < nodes.size());
-
-    return nodes.front().id;
 }
 
 void printNodes(const std::vector<Node>& nodes) {
@@ -146,11 +112,49 @@ void printNodes(const std::vector<Node>& nodes) {
     }
 }
 
+uint64_t getDistance(const uint64_t x0, const uint64_t x1, const uint64_t y0, const uint64_t y1) {
+    return ((std::max(x0, x1) - std::min(x0, x1)) + (std::max(y0, y1) - std::min(y0, y1)));
+}
+
+std::string getCoordinates(const std::vector<Node>& nodes) {
+    const uint64_t idToFind = 2026;
+    const std::pair<uint64_t, uint64_t> id0 = {47, 30};
+    const std::pair<uint64_t, uint64_t> id1 = {29, 59};
+    const std::pair<uint64_t, uint64_t> id2 = {56, 35};
+    // const uint64_t idToFind = 7;
+    // const std::pair<uint64_t, uint64_t> id0 = {11, 20};
+    // const std::pair<uint64_t, uint64_t> id1 = {10, 22};
+    // const std::pair<uint64_t, uint64_t> id2 = {12, 20};
+    visited.clear();
+    nodes_t = nodes;
+    const auto dist0 = getShortestDistance(1, idToFind, 0);
+    visited.clear();
+    const auto dist1 = getShortestDistance(2, idToFind, 0);
+    visited.clear();
+    const auto dist2 = getShortestDistance(3, idToFind, 0);
+    std::vector<std::pair<uint64_t, uint64_t>> points;
+    for (uint64_t x{0}; x < 200; ++x) {
+        for (uint64_t y{0}; y < 200; ++y) {
+            if (getDistance(id0.first, x, id0.second, y) == dist0 and
+                getDistance(id1.first, x, id1.second, y) == dist1 and
+                getDistance(id2.first, x, id2.second, y) == dist2) {
+                points.push_back(std::make_pair(x, y));
+            }
+        }
+    }
+
+    if (not points.empty()) {
+        const auto& point = points.at(points.size() / 2);
+        return {std::to_string(point.first) + "," + std::to_string(point.second)};
+    }
+
+    std::cout << "Something went wrong" << std::endl;
+    return {"00,00"};
+}
+
 int main(int argc, char* argv[]) {
     const auto input = readInput();
-    // std::cout << input;
     const auto nodes = buildNodes(input);
-    // printNodes(nodes);
-    std::cout << std::format("Solution is {}", findMiddle(nodes)) << std::endl;
+    std::cout << std::format("Solution is {}", getCoordinates(nodes)) << std::endl;
     return EXIT_SUCCESS;
 }
