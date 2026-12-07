@@ -68,79 +68,6 @@ std::map<std::string, std::string> map_t;
 const std::regex re0(R"(is at (\d+),(\d+))");
 const std::regex re1(R"(is ([-+])(\d+),([-+])(\d+) from (\w+))");
 const std::regex re2(R"(is between (\w+) and (\w+))");
-
-std::pair<uint64_t, uint64_t> getCoordinates(const std::string& idx) {
-    std::smatch sm;
-    try {
-        const std::string& inst = map_t.at(idx);
-        std::istringstream is(inst);
-
-        for (std::string line; std::getline(is, line, ':');) {
-            if (std::regex_match(line, sm, re0)) {
-                return {std::stoi(sm[1]), std::stoi(sm[2])};
-            } else if (std::regex_match(line, sm, re1)) {
-                const std::string inst_t = sm[5].str();
-                const char sign_0 = sm[1].str().at(0);
-                const int val_0 = sign_0 == '-' ? -std::stoi(sm[2]) : std::stoi(sm[2]);
-                const char sign_1 = sm[3].str().at(0);
-                const int val_1 = sign_1 == '-' ? -std::stoi(sm[4]) : std::stoi(sm[4]);
-                return getFrom(val_0, val_1, getCoordinates(inst_t));
-            } else if (std::regex_match(line, sm, re2)) {
-                const std::string inst_t_0 = sm[1].str();
-                const std::string inst_t_1 = sm[2].str();
-                return getBetween(getCoordinates(inst_t_0), getCoordinates(inst_t_1));
-            } else {
-                std::cout << "ERROR in getCoordinates for: " << idx << std::endl;
-            }
-        }
-
-    } catch (const std::out_of_range& e) {
-        std::cout << "Exception in getCoordinates: " << idx << ": " << e.what() << std::endl;
-        for (const auto& [id_t, str_t] : map_t) {
-            // if (id_t == nextId) {
-            //     idx = id_t;
-            //     break;
-            // }
-            std::istringstream is(str_t);
-
-            for (std::string line; std::getline(is, line, ':');) {
-
-                if (std::regex_match(line, sm, re1) and sm[5].str() == idx) {
-                    // const std::string str0 = sm[5].str();
-                    // const std::string str1 = idx;
-                    std::cout << "found: " << idx << std::endl;
-                    // if (str0 == str1) {
-                    //  if (std::regex_match(str_t, sm, re1)) {
-                    //      if (auto it = sm[5].str().find('X'); it != std::string::npos) {
-                    // std::cout << "FOUND: " << str0 << ", " << str1 << std::endl;
-                    //     }
-                    //  const auto toVals = getCoordinates(id_t);
-                    const std::string inst_t = sm[5].str();
-                    const char sign_0 = sm[1].str().at(0);
-                    const int val_0 = sign_0 == '-' ? std::stoi(sm[2]) : -std::stoi(sm[2]);
-                    const char sign_1 = sm[3].str().at(0);
-                    const int val_1 = sign_1 == '-' ? std::stoi(sm[4]) : -std::stoi(sm[4]);
-                    return getFrom(val_0, val_1, getCoordinates(id_t));
-                    //}
-                }
-                if (std::regex_match(line, sm, re2) and
-                    (sm[1].str() == idx or sm[2].str() == idx)) {
-                    const std::string inst_t_0 = sm[1].str() == idx ? sm[2].str() : sm[1].str();
-                    // const std::string inst_t_1 = sm[2].str();
-                    return getBetweenVal(getCoordinates(id_t), getCoordinates(inst_t_0));
-                }
-
-                // std::cout << "Should not reach here: " << idx << std::endl;
-            }
-        }
-    }
-    return {};
-}
-
-// std::map<std::string, std::string> map_t;
-// const std::regex re0(R"(is at (\d+),(\d+))");
-// const std::regex re1(R"(is ([-+])(\d+),([-+])(\d+) from (\w+))");
-// const std::regex re2(R"(is between (\w+) and (\w+))");
 std::unordered_map<std::string, std::pair<uint64_t, uint64_t>> answers;
 
 std::pair<uint64_t, uint64_t> getCoordinates2(const std::string& idToFind) {
@@ -153,10 +80,68 @@ std::pair<uint64_t, uint64_t> getCoordinates2(const std::string& idToFind) {
             for (const auto& [str, pair] : answers) {
                 std::cout << str << ": (" << pair.first << "," << pair.second << ")" << std::endl;
             }
-            std::cout << " -------------------------------------- " << std::endl;
+            // std::cout << " -------------------------------------- " << std::endl;
+            // for (const auto& [str0, str1] : map_t) {
+            //     std::cout << str0 << ":" << str1 << std::endl;
+            // }
+
+            std::map<std::string, std::string> betweenMap;
+            std::map<std::string, std::string> offsetMap;
+
+            // for (const auto& [id, pair] : answers) {
             for (const auto& [str0, str1] : map_t) {
-                std::cout << str0 << ":" << str1 << std::endl;
+                std::istringstream is(str1);
+                for (std::string line; std::getline(is, line, ':');) {
+                    // if (id == str0 or line.find(id) != std::string::npos) {
+                    //  std::cout << str0 << ":" << str1 << std::endl;
+                    if (line.find("between") != std::string::npos) {
+                        betweenMap[str0] = line;
+                    } else {
+                        offsetMap[str0] = line;
+                    }
+                    //}
+                }
             }
+            //}
+            std::cout << " -------- Between FIND--------------- " << std::endl;
+            for (const auto& [str0, str1] : betweenMap) {
+                std::cout << str0 << ": " << str1 << std::endl;
+            }
+            std::cout << " --------FIND END--------------- " << std::endl;
+            std::cout << " -------- offset FIND--------------- " << std::endl;
+            for (const auto& [str0, str1] : offsetMap) {
+                std::cout << str0 << ": " << str1 << std::endl;
+            }
+            std::cout << " --------FIND END--------------- " << std::endl;
+            std::cout << " --------FIND LAST--------------- " << std::endl;
+            // const std::regex re1(R"(is ([-+])(\d+),([-+])(\d+) from (\w+))");
+            // const std::regex re2(R"(is between (\w+) and (\w+))");
+            for (const auto& [str0, str1] : betweenMap) {
+                if (std::regex_match(str1, sm, re2)) {
+                    const std::string& s0 = str0;
+                    const std::string& s1 = sm[1];
+                    const std::string& s2 = sm[2];
+                    size_t count{};
+
+                    if (answers.contains(s0))
+                        ++count;
+                    if (answers.contains(s1))
+                        ++count;
+                    if (answers.contains(s2))
+                        ++count;
+                    if (offsetMap.contains(s0))
+                        ++count;
+                    if (offsetMap.contains(s1))
+                        ++count;
+                    if (offsetMap.contains(s2))
+                        ++count;
+                    if (2 < count) {
+                        std::cout << "FOUND: " << str0 << ": " << str1 << std::endl;
+                    }
+                }
+            }
+            std::cout << " --------FIND END--------------- " << std::endl;
+
             return {};
         }
         prev = answers.size();
@@ -164,7 +149,8 @@ std::pair<uint64_t, uint64_t> getCoordinates2(const std::string& idToFind) {
         for (const auto& [id_t, str_t] : map_t) {
             std::istringstream is(str_t);
             for (std::string line; std::getline(is, line, ':');) {
-                // at
+                // std::cout << "Line: " << line << std::endl;
+                //  at
                 if (std::regex_match(line, sm, re0)) {
                     if (not answers.contains(sm[1])) {
                         answers[id_t] = {std::stoi(sm[1]), std::stoi(sm[2])};
@@ -174,6 +160,8 @@ std::pair<uint64_t, uint64_t> getCoordinates2(const std::string& idToFind) {
                 } else if (std::regex_match(line, sm, re1)) {
                     const std::string& s0 = id_t;
                     const std::string& s1 = sm[5];
+                    //   std::cout << "from: " << s0 << ", " << s1 << ": " << answers.contains(s0)
+                    //             << answers.contains(s1) << std::endl;
                     if (not answers.contains(s0) and answers.contains(s1)) {
                         const char sign_0 = sm[1].str().at(0);
                         const int val_0 = sign_0 == '-' ? -std::stoi(sm[2]) : std::stoi(sm[2]);
@@ -238,6 +226,8 @@ std::pair<uint64_t, uint64_t> getCoordinates2(const std::string& idToFind) {
 }
 
 int main(int argc, char* argv[]) {
+    // Check this:
+    // https://www.reddit.com/r/adventofcode/comments/1yez2i0/2026_day_7_part_2_why_your_solution_for_part_2/
     const auto input = readInput();
     // std::cout << input;
     map_t = makeMap(input);
