@@ -2,6 +2,7 @@
 #include <fstream>
 #include <iostream>
 #include <regex>
+#include <set>
 #include <string>
 #include <unordered_map>
 
@@ -152,9 +153,14 @@ std::pair<uint64_t, uint64_t> getCoordinates2(const std::string& idToFind) {
             for (const auto& [str, pair] : answers) {
                 std::cout << str << ": (" << pair.first << "," << pair.second << ")" << std::endl;
             }
+            std::cout << " -------------------------------------- " << std::endl;
+            for (const auto& [str0, str1] : map_t) {
+                std::cout << str0 << ":" << str1 << std::endl;
+            }
             return {};
         }
         prev = answers.size();
+        std::set<std::string> del;
         for (const auto& [id_t, str_t] : map_t) {
             std::istringstream is(str_t);
             for (std::string line; std::getline(is, line, ':');) {
@@ -162,6 +168,7 @@ std::pair<uint64_t, uint64_t> getCoordinates2(const std::string& idToFind) {
                 if (std::regex_match(line, sm, re0)) {
                     if (not answers.contains(sm[1])) {
                         answers[id_t] = {std::stoi(sm[1]), std::stoi(sm[2])};
+                        del.insert(id_t);
                     }
                     // from
                 } else if (std::regex_match(line, sm, re1)) {
@@ -173,12 +180,14 @@ std::pair<uint64_t, uint64_t> getCoordinates2(const std::string& idToFind) {
                         const char sign_1 = sm[3].str().at(0);
                         const int val_1 = sign_1 == '-' ? -std::stoi(sm[4]) : std::stoi(sm[4]);
                         answers[s0] = getFrom(val_0, val_1, answers[s1]);
+                        del.insert(s0);
                     } else if (answers.contains(s0) and not answers.contains(s1)) {
                         const char sign_0 = sm[1].str().at(0);
                         const int val_0 = sign_0 == '-' ? std::stoi(sm[2]) : -std::stoi(sm[2]);
                         const char sign_1 = sm[3].str().at(0);
                         const int val_1 = sign_1 == '-' ? std::stoi(sm[4]) : -std::stoi(sm[4]);
                         answers[s1] = getFrom(val_0, val_1, answers[s0]);
+                        del.insert(s1);
                     }
 
                     // between
@@ -189,6 +198,7 @@ std::pair<uint64_t, uint64_t> getCoordinates2(const std::string& idToFind) {
                     if (not answers.contains(s0) and answers.contains(s1) and
                         answers.contains(s2)) {
                         answers[s0] = getBetween(answers.at(s1), answers.at(s2));
+                        del.insert(s0);
                         // std::cout << std::format("Between: ({},{}) : ({},{}) - ({},{})",
                         //                          answers.at(s0).first, answers.at(s0).second,
                         //                          answers.at(s1).first, answers.at(s1).second,
@@ -198,6 +208,7 @@ std::pair<uint64_t, uint64_t> getCoordinates2(const std::string& idToFind) {
                     if (answers.contains(s0) and not answers.contains(s1) and
                         answers.contains(s2)) {
                         answers[s1] = getBetweenVal(answers.at(s0), answers.at(s2));
+                        del.insert(s1);
                         // std::cout << std::format("Between: ({},{}) : ({},{}) - ({},{})",
                         //                          answers.at(s1).first, answers.at(s1).second,
                         //                          answers.at(s0).first, answers.at(s0).second,
@@ -207,6 +218,7 @@ std::pair<uint64_t, uint64_t> getCoordinates2(const std::string& idToFind) {
                     if (answers.contains(s0) and answers.contains(s1) and
                         not answers.contains(s2)) {
                         answers[s2] = getBetweenVal(answers.at(s0), answers.at(s1));
+                        del.insert(s2);
                         // std::cout << std::format("Between: ({},{}) : ({},{}) - ({},{})",
                         //                          answers.at(s2).first, answers.at(s2).second,
                         //                          answers.at(s0).first, answers.at(s0).second,
@@ -217,6 +229,9 @@ std::pair<uint64_t, uint64_t> getCoordinates2(const std::string& idToFind) {
                     std::cout << "ERROR in getCoordinates for: " << id_t << std::endl;
                 }
             }
+        }
+        for (const auto& d : del) {
+            map_t.erase(d);
         }
     }
     return answers.at(idToFind);
