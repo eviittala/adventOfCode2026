@@ -17,6 +17,17 @@ std::string readInput() {
     return ret;
 }
 
+std::vector<std::string> makeVec(const std::string& str) {
+    std::istringstream is(str);
+    std::vector<std::string> ret;
+
+    for (std::string line; std::getline(is, line);) {
+        ret.push_back(line);
+    }
+
+    return ret;
+}
+
 std::map<std::string, std::string> makeMap(const std::string& str) {
     std::regex re(R"((\w+)\s(.*))");
     std::smatch sm;
@@ -69,6 +80,8 @@ const std::regex re0(R"(is at (\d+),(\d+))");
 const std::regex re1(R"(is ([-+])(\d+),([-+])(\d+) from (\w+))");
 const std::regex re2(R"(is between (\w+) and (\w+))");
 std::unordered_map<std::string, std::pair<uint64_t, uint64_t>> answers;
+std::vector<std::vector<std::string>> betweens;
+std::vector<std::vector<std::string>> offsets;
 
 std::pair<uint64_t, uint64_t> getCoordinates2(const std::string& idToFind) {
     std::smatch sm;
@@ -116,27 +129,19 @@ std::pair<uint64_t, uint64_t> getCoordinates2(const std::string& idToFind) {
             std::cout << " --------FIND LAST--------------- " << std::endl;
             // const std::regex re1(R"(is ([-+])(\d+),([-+])(\d+) from (\w+))");
             // const std::regex re2(R"(is between (\w+) and (\w+))");
-            for (const auto& [str0, str1] : betweenMap) {
-                if (std::regex_match(str1, sm, re2)) {
-                    const std::string& s0 = str0;
+            for (const auto& [b0, b1] : betweenMap) {
+                if (std::regex_match(b1, sm, re2)) {
+                    const std::string& s0 = b0;
                     const std::string& s1 = sm[1];
                     const std::string& s2 = sm[2];
-                    size_t count{};
-
-                    if (answers.contains(s0))
-                        ++count;
-                    if (answers.contains(s1))
-                        ++count;
-                    if (answers.contains(s2))
-                        ++count;
-                    if (offsetMap.contains(s0))
-                        ++count;
-                    if (offsetMap.contains(s1))
-                        ++count;
-                    if (offsetMap.contains(s2))
-                        ++count;
-                    if (2 < count) {
-                        std::cout << "FOUND: " << str0 << ": " << str1 << std::endl;
+                    for (const auto& [o0, o1] : offsetMap) {
+                        if (std::regex_match(o1, sm, re1)) {
+                            const std::string o2 = sm[5];
+                            if (o0 == s0 or o0 == s1 or o0 == s2 or o2 == s0 or o2 == s1 or
+                                o2 == s2) {
+                                std::cout << "FOUND: " << o0 << ", " << o2 << std::endl;
+                            }
+                        }
                     }
                 }
             }
@@ -225,14 +230,43 @@ std::pair<uint64_t, uint64_t> getCoordinates2(const std::string& idToFind) {
     return answers.at(idToFind);
 }
 
+void makeBetweens() {
+    // std::map<std::string, std::string> map_t;
+    // const std::regex re0(R"(is at (\d+),(\d+))");
+    // const std::regex re1(R"(is ([-+])(\d+),([-+])(\d+) from (\w+))");
+    // const std::regex re2(R"(is between (\w+) and (\w+))");
+    // std::unordered_map<std::string, std::pair<uint64_t, uint64_t>> answers;
+    // std::map<std::ng, std::pair<std::string, std::string>> betweens;
+    std::smatch sm;
+    for (const auto& [str0, str1] : map_t) {
+        std::istringstream is(str1);
+        for (std::string line; std::getline(is, line, ':');) {
+            if (std::regex_match(line, sm, re2)) {
+                const std::string s0 = str0;
+                const std::string s1 = sm[1];
+                const std::string s2 = sm[2];
+                betweens.push_back({s0, s1, s2});
+            }
+        }
+    }
+}
+
 int main(int argc, char* argv[]) {
     // Check this:
     // https://www.reddit.com/r/adventofcode/comments/1yez2i0/2026_day_7_part_2_why_your_solution_for_part_2/
     const auto input = readInput();
+    auto vec = makeVec(input);
+    for (auto& v : vec) {
+        std::cout << v << std::endl;
+    }
+    // TODO Eero: solve values
+    // and then make solver - good luck
+
     // std::cout << input;
-    map_t = makeMap(input);
+    // map_t = makeMap(input);
+    // makeBetweens();
     // const auto coords = getCoordinates2("SHOVEL");
-    const auto coords = getCoordinates2("X");
-    std::cout << std::format("Solution is {},{}", coords.first, coords.second) << std::endl;
+    // const auto coords = getCoordinates2("X");
+    // std::cout << std::format("Solution is {},{}", coords.first, coords.second) << std::endl;
     return EXIT_SUCCESS;
 }
