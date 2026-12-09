@@ -44,12 +44,87 @@ uint64_t getTime(const std::vector<std::string>& grid) {
     return res;
 }
 
+bool isValidRight(const char c) { return c == '.' or c == '7' or c == 'J' or c == '-'; }
+
+bool isValidLeft(const char c) { return c == '.' or c == 'F' or c == 'L' or c == '-'; }
+
+bool isValidUp(const char c) { return c == '.' or c == '7' or c == 'F' or c == '|'; }
+
+bool isValidDown(const char c) { return c == '.' or c == 'J' or c == 'L' or c == '|'; }
+
+void fillGrid(std::vector<std::string>& grid) {
+    const size_t size_x = grid.at(0).size();
+    const size_t size_y = grid.size();
+    bool keepgoing = true;
+    while (keepgoing) {
+        keepgoing = false;
+        for (size_t y{}; y < size_y; ++y) {
+            for (size_t x{}; x < size_x; ++x) {
+                const char left = x - 1 < size_x ? grid.at(y).at(x - 1) : '#';
+                const char right = x + 1 < size_x ? grid.at(y).at(x + 1) : '#';
+                const char up = y - 1 < size_y ? grid.at(y - 1).at(x) : '#';
+                const char down = y + 1 < size_y ? grid.at(y + 1).at(x) : '#';
+
+                if (grid.at(y).at(x) != '.') {
+                    continue;
+                }
+
+                // if (left == '#' and up == '#' and right == '.' and down == '.') {
+                if (not isValidLeft(left) and isValidRight(right) and not isValidUp(up) and
+                    isValidDown(down)) {
+                    grid.at(y).at(x) = 'F';
+                    keepgoing = true;
+                }
+
+                // if (left == '#' and up == '.' and right == '.' and down == '#') {
+                if (not isValidLeft(left) and isValidRight(right) and isValidUp(up) and
+                    not isValidDown(down)) {
+                    grid.at(y).at(x) = 'L';
+                    keepgoing = true;
+                }
+
+                // if (left == '.' and up == '.' and right == '#' and down == '#') {
+                if (isValidLeft(left) and not isValidRight(right) and isValidUp(up) and
+                    not isValidDown(down)) {
+                    grid.at(y).at(x) = 'J';
+                    keepgoing = true;
+                }
+
+                // if (left == '.' and up == '#' and right == '#' and down == '.') {
+                if (isValidLeft(left) and not isValidRight(right) and not isValidUp(up) and
+                    isValidDown(down)) {
+                    grid.at(y).at(x) = '7';
+                    keepgoing = true;
+                }
+
+                if (isValidLeft(left) and isValidRight(right) and up != '|' and up != '7' and
+                    up != 'F' and down != '|' and down != 'J' and down != 'L') {
+                    grid.at(y).at(x) = '-';
+                    keepgoing = true;
+                }
+
+                if (not isValidLeft(left) and not isValidRight(right) and isValidUp(up) and
+                    isValidDown(down)) {
+                    grid.at(y).at(x) = '|';
+                    keepgoing = true;
+                }
+            }
+        }
+    }
+}
+
 int main(int argc, char* argv[]) {
     const auto input = readInput();
     // std::cout << input;
-    const auto grid = makeVec(input);
+    auto grid = makeVec(input);
 
-    for (const auto& line : grid) {
+    for (auto& line : grid) {
+        std::cout << line << std::endl;
+    }
+
+    fillGrid(grid);
+    std::cout << " ------------------------ " << std::endl;
+    for (auto& line : grid) {
         std::cout << line << std::endl;
     }
 
