@@ -52,6 +52,16 @@ bool isValidUp(const char c) { return c == '.' or c == '7' or c == 'F' or c == '
 
 bool isValidDown(const char c) { return c == '.' or c == 'J' or c == 'L' or c == '|'; }
 
+bool isValid(const char c, const std::string& vals) {
+    for (const auto& v : vals) {
+        if (v == c) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 void fillGrid(std::vector<std::string>& grid) {
     const size_t size_x = grid.at(0).size();
     const size_t size_y = grid.size();
@@ -91,20 +101,24 @@ void fillGrid(std::vector<std::string>& grid) {
                 }
 
                 // if (left == '.' and up == '#' and right == '#' and down == '.') {
-                if (isValidLeft(left) and not isValidRight(right) and not isValidUp(up) and
-                    isValidDown(down)) {
+                // if (isValidLeft(left) and not isValidRight(right) and not isValidUp(up) and
+                //    isValidDown(down)) {
+                if (isValid(left, {".FL-"}) and isValid(right, {"F#L"}) and
+                    isValid(up, {"#LJ-"}) and isValid(down, {".|LJ"})) {
                     grid.at(y).at(x) = '7';
                     keepgoing = true;
                 }
 
-                if (isValidLeft(left) and isValidRight(right) and up != '|' and up != '7' and
-                    up != 'F' and down != '|' and down != 'J' and down != 'L') {
+                // if (isValidLeft(left) and isValidRight(right) and up != '|' and up != '7' and
+                //     up != 'F' and down != '|' and down != 'J' and down != 'L') {
+                if ((left == 'F' and right == '7') or (left == 'L' and right == 'J')) {
                     grid.at(y).at(x) = '-';
                     keepgoing = true;
                 }
 
-                if (not isValidLeft(left) and not isValidRight(right) and isValidUp(up) and
-                    isValidDown(down)) {
+                // if (not isValidLeft(left) and not isValidRight(right) and isValidUp(up) and
+                //     isValidDown(down)) {
+                if ((up == 'F' and down == 'L') or (up == '7' and down == 'J')) {
                     grid.at(y).at(x) = '|';
                     keepgoing = true;
                 }
