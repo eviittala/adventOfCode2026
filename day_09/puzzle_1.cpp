@@ -80,22 +80,24 @@ void fillGrid(std::vector<std::string>& grid) {
                 }
 
                 // if (left == '#' and up == '#' and right == '.' and down == '.') {
-                if (not isValidLeft(left) and isValidRight(right) and not isValidUp(up) and
-                    isValidDown(down)) {
+                // if (not isValidLeft(left) and isValidRight(right) and not isValidUp(up) and
+                //    isValidDown(down)) {
+                if (isValid(left, {"#J7"}) and isValid(right, {".-J7"}) and isValid(up, {"#JL"}) and
+                    isValid(down, {".|LJ"})) {
                     grid.at(y).at(x) = 'F';
                     keepgoing = true;
                 }
 
                 // if (left == '#' and up == '.' and right == '.' and down == '#') {
-                if (not isValidLeft(left) and isValidRight(right) and isValidUp(up) and
-                    not isValidDown(down)) {
+                if (isValid(left, {"#J7|"}) and isValid(right, {".-J7"}) and
+                    isValid(up, {"|.F7"}) and isValid(down, {"#7F"})) {
                     grid.at(y).at(x) = 'L';
                     keepgoing = true;
                 }
 
                 // if (left == '.' and up == '.' and right == '#' and down == '#') {
-                if (isValidLeft(left) and not isValidRight(right) and isValidUp(up) and
-                    not isValidDown(down)) {
+                if (isValid(left, {".-FL"}) and isValid(right, {"#|FL"}) and
+                    isValid(up, {"|.F7"}) and isValid(down, {"#7F"})) {
                     grid.at(y).at(x) = 'J';
                     keepgoing = true;
                 }
@@ -111,14 +113,15 @@ void fillGrid(std::vector<std::string>& grid) {
 
                 // if (isValidLeft(left) and isValidRight(right) and up != '|' and up != '7' and
                 //     up != 'F' and down != '|' and down != 'J' and down != 'L') {
-                if ((left == 'F' and right == '7') or (left == 'L' and right == 'J')) {
+                // if ((left == 'F' and right == '7') or (left == 'L' and right == 'J')) {
+                if (isValid(left, {"FL-"}) and isValid(right, {"7J"})) {
                     grid.at(y).at(x) = '-';
                     keepgoing = true;
                 }
 
                 // if (not isValidLeft(left) and not isValidRight(right) and isValidUp(up) and
                 //     isValidDown(down)) {
-                if ((up == 'F' and down == 'L') or (up == '7' and down == 'J')) {
+                if (isValid(up, {"|F7"}) and isValid(down, {"|LJ"})) {
                     grid.at(y).at(x) = '|';
                     keepgoing = true;
                 }
