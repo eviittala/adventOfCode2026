@@ -239,10 +239,11 @@ uint64_t findPath(const Node node, const char dir, const uint64_t time, const ui
     const size_t size_x = grid_t.at(0).size();
     const size_t size_y = grid_t.size();
     // const auto isVisited = !visited.insert(node).second;
-    if (node.x == 0 and node.y == 0 and expectedSteps == steps) {
+    if (node.x == 0 and node.y == 0 and expectedSteps == steps and dir == '^') {
         // if (expectedSteps == steps) {
-        std::cout << std::format("FOUND:  x: {}, y: {}, dir: {}, steps: {} expectedSteps: {}",
-                                 node.x, node.y, dir, steps, expectedSteps)
+        std::cout << std::format(
+                         "FOUND:  x: {}, y: {}, dir: {}, steps: {}, expectedSteps: {}, time: {}",
+                         node.x, node.y, dir, steps, expectedSteps, time)
                   << std::endl;
         return time; // + getSpecificTime(x, y, grid_t.at(y).at(x));
         //} else {
@@ -251,17 +252,19 @@ uint64_t findPath(const Node node, const char dir, const uint64_t time, const ui
     }
 
     if (expectedSteps < steps) {
-        std::cout << std::format("OverFlow:  x: {}, y: {}, dir: {}, steps: {}", node.x, node.y, dir,
-                                 steps)
-                  << std::endl;
+        //    std::cout << std::format("OverFlow:  x: {}, y: {}, dir: {}, steps: {}", node.x,
+        //    node.y, dir,
+        //                             steps)
+        //              << std::endl;
         return 0;
     }
 
     try {
         const auto current = grid_t.at(node.y).at(node.x);
-        std::cout << std::format("Searching: c: {}, x: {}, y: {}, dir: {}, steps: {}", current,
-                                 node.x, node.y, dir, steps)
-                  << std::endl;
+        //    std::cout << std::format("Searching: c: {}, x: {}, y: {}, dir: {}, steps: {}",
+        //    current,
+        //                             node.x, node.y, dir, steps)
+        //              << std::endl;
         if (isValid(current, validC) and isDirValid(current, dir)) {
             const auto newTime = time + getSpecificTime(node.x, node.y, current);
             const auto nextDir = getNextDir(current, dir);
@@ -276,6 +279,7 @@ uint64_t findPath(const Node node, const char dir, const uint64_t time, const ui
 
             return findPath(node.toNext(nextDir), nextDir, newTime, steps + 1);
         } else if (current == '.') {
+            // uint64_t longestTime{};
             for (const auto nextC : validC) {
                 if (isDirValid(nextC, dir)) {
                     const auto newTime = time + getSpecificTime(node.x, node.y, nextC);
@@ -285,9 +289,11 @@ uint64_t findPath(const Node node, const char dir, const uint64_t time, const ui
                         const auto retTime = findPath(nextNode, nextDir, newTime, steps + 1);
                         if (retTime != 0)
                             return retTime;
+                        // longestTime = std::max(retTime, longestTime);
                     }
                 }
             }
+            // return longestTime;
         }
 
     } catch (const std::out_of_range& e) {
