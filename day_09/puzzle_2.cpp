@@ -48,8 +48,7 @@ uint64_t getTime(const std::vector<std::string>& grid) {
 
     return res;
 }
-
-bool isValid(const char c, const std::string& vals) {
+template <typename T = std::string> bool isValid(const char c, const T& vals) {
     for (const auto& v : vals) {
         if (v == c) {
             return true;
@@ -143,14 +142,93 @@ void fillGrid(std::vector<std::string>& grid) {
 struct Node {
     size_t x{};
     size_t y{};
+
+    Node toNext(const char d) const {
+        Node node_t = {.x = this->x, .y = this->y};
+        switch (d) {
+        case '^':
+            node_t.y -= 1;
+            break;
+        case 'v':
+            node_t.y += 1;
+            break;
+        case '<':
+            node_t.x -= 1;
+            break;
+        case '>':
+            node_t.x += 1;
+            break;
+        default:
+            break;
+        };
+        return node_t;
+    }
 };
 
+bool isDirValid(const char c, const char dir) {
+    switch (c) {
+    case '-':
+        if (dir == '>' or dir == '<')
+            return true;
+    case '|':
+        if (dir == 'v' or dir == '^')
+            return true;
+    case 'L':
+        if (dir == 'v' or dir == '<')
+            return true;
+    case 'F':
+        if (dir == '<' or dir == '^')
+            return true;
+    case 'J':
+        if (dir == 'v' or dir == '>')
+            return true;
+    case '7':
+        if (dir == '^' or dir == '>')
+            return true;
+    default:
+        break;
+    };
+    return false;
+}
+
+char getNextDir(const char c, const char dir) {
+    switch (c) {
+    case '-':
+        return dir;
+    case '|':
+        return dir;
+    case 'L':
+        if (dir == 'v')
+            return '>';
+        else
+            return '^';
+    case 'F':
+        if (dir == '<')
+            return 'v';
+        else
+            return '>';
+    case 'J':
+        if (dir == 'v')
+            return '<';
+        else
+            return '^';
+    case '7':
+        if (dir == '^')
+            return '<';
+        else
+            return 'v';
+    default:
+        break;
+    };
+    return false;
+}
+
 std::vector<std::string> grid_t;
-const std::array<char, 6> next{'-', '|', 'L', 'F', 'J', '7'};
+const std::array<char, 6> validC{'-', '|', 'L', 'F', 'J', '7'};
 size_t expectedSteps{};
 // std::set<Node> visited;
 
-uint64_t findPath(const Node node, const uint8_t dir, const uint64_t time, const uint64_t steps) {
+uint64_t findPath(const Node node, const char dir, const uint64_t time, const uint64_t steps) {
     // const auto isVisited = !visited.insert(node).second;
     if (node.x == 0 and node.y == 0) {
         if (expectedSteps == steps) {
@@ -159,9 +237,29 @@ uint64_t findPath(const Node node, const uint8_t dir, const uint64_t time, const
             return 0;
         }
     }
-    return 0;
+
+    if (expectedSteps < steps) {
+        return 0;
+    }
 
     const auto current = grid_t.at(node.y).at(node.x);
+    if (isValid(current, validC) and isDirValid(current, dir)) {
+        const auto newTime = time + getSpecificTime(node.x, node.y, current);
+        const auto nextDir = getNextDir(current, dir);
+        return findPath(node.toNext(nextDir), nextDir, newTime, steps + 1);
+    } else if (current == '.') {
+        for (const auto nextC : validC) {
+            if (isDirValid(nextC, dir)) {
+                const auto newTime = time + getSpecificTime(node.x, node.y, nextC);
+                const auto nextDir = getNextDir(nextC, dir);
+                const auto retTime = findPath(node.toNext(nextDir), nextDir, newTime, steps + 1);
+                if (retTime != 0)
+                    return retTime;
+            }
+        }
+    }
+
+    return 0;
 }
 
 int main(int argc, char* argv[]) {
