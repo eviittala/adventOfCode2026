@@ -3,6 +3,7 @@
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -235,14 +236,15 @@ const std::array<char, 6> validC{'-', '|', 'L', 'F', 'J', '7'};
 size_t expectedSteps{};
 // std::set<Node> visited;
 
-uint64_t findPath(const Node node, const char dir, const uint64_t time, const uint64_t steps) {
+uint64_t findPath(const Node node, const char dir, const uint64_t time, const uint64_t steps,
+                  std::set<std::pair<size_t, size_t>> visited) {
     const size_t size_x = grid_t.at(0).size();
     const size_t size_y = grid_t.size();
-    // const auto isVisited = !visited.insert(node).second;
+    const auto isVisited = !visited.insert({node.x, node.y}).second;
     if (node.x == 0 and node.y == 0 and expectedSteps == steps and dir == '^') {
         // if (expectedSteps == steps) {
         std::cout << std::format(
-                         "FOUND:  x: {}, y: {}, dir: {}, steps: {}, expectedSteps: {}, time: {}",
+                         "FOUND: x: {}, y: {}, dir: {}, steps: {}, expectedSteps: {}, time: {}",
                          node.x, node.y, dir, steps, expectedSteps, time)
                   << std::endl;
         return time; // + getSpecificTime(x, y, grid_t.at(y).at(x));
@@ -251,7 +253,7 @@ uint64_t findPath(const Node node, const char dir, const uint64_t time, const ui
         //}
     }
 
-    if (expectedSteps < steps) {
+    if (expectedSteps < steps or isVisited) {
         //    std::cout << std::format("OverFlow:  x: {}, y: {}, dir: {}, steps: {}", node.x,
         //    node.y, dir,
         //                             steps)
@@ -277,7 +279,7 @@ uint64_t findPath(const Node node, const char dir, const uint64_t time, const ui
                 assert(0);
             }
 
-            return findPath(node.toNext(nextDir), nextDir, newTime, steps + 1);
+            return findPath(node.toNext(nextDir), nextDir, newTime, steps + 1, visited);
         } else if (current == '.') {
             // uint64_t longestTime{};
             for (const auto nextC : validC) {
@@ -286,7 +288,8 @@ uint64_t findPath(const Node node, const char dir, const uint64_t time, const ui
                     const auto nextDir = getNextDir(nextC, dir);
                     const auto nextNode = node.toNext(nextDir);
                     if (nextNode.x < size_x and nextNode.y < size_y) {
-                        const auto retTime = findPath(nextNode, nextDir, newTime, steps + 1);
+                        const auto retTime =
+                            findPath(nextNode, nextDir, newTime, steps + 1, visited);
                         if (retTime != 0)
                             return retTime;
                         // longestTime = std::max(retTime, longestTime);
@@ -299,9 +302,9 @@ uint64_t findPath(const Node node, const char dir, const uint64_t time, const ui
     } catch (const std::out_of_range& e) {
         std::cout << std::format(" EXCEPTION:  x: {}, y: {}", node.x, node.y) << std::endl;
     }
-    std::cout << std::format("ERROR:  x: {}, y: {}, dir: {}, current: {}", node.x, node.y, dir,
-                             grid_t.at(node.y).at(node.x))
-              << std::endl;
+    // std::cout << std::format("ERROR:  x: {}, y: {}, dir: {}, current: {}", node.x, node.y, dir,
+    //                          grid_t.at(node.y).at(node.x))
+    //           << std::endl;
     return 0;
 }
 
@@ -331,11 +334,8 @@ int main(int argc, char* argv[]) {
         std::cout << line << std::endl;
     }
 
-    const auto time = findPath({0, 0}, '^', 0, 0);
-
-    // std::cout << std::format("Solutions is {}", getTime(grid)) << std::endl;
+    std::set<std::pair<size_t, size_t>> nodes;
+    const auto time = findPath({0, 0}, '^', 0, 0, nodes);
     std::cout << std::format("Solutions is {}", time) << std::endl;
     return EXIT_SUCCESS;
 }
-// Solutions is 7732314178  // TOO LOW
-// 7984704548
