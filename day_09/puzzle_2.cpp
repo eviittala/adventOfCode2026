@@ -243,9 +243,9 @@ uint64_t findPath(const Node node, const char dir, const uint64_t time, const ui
     const auto isVisited = !visited.insert({node.x, node.y}).second;
     if (node.x == 0 and node.y == 0 and expectedSteps == steps and dir == '^') {
         // if (expectedSteps == steps) {
-        std::cout << std::format(
-                         "FOUND: x: {}, y: {}, dir: {}, steps: {}, expectedSteps: {}, time: {}",
-                         node.x, node.y, dir, steps, expectedSteps, time)
+        std::cout << std::format("FOUND: x: {}, y: {}, dir: {}, steps: {}, expectedSteps: {}, "
+                                 "time: {}, setSize: {}",
+                                 node.x, node.y, dir, steps, expectedSteps, time, visited.size())
                   << std::endl;
         return time; // + getSpecificTime(x, y, grid_t.at(y).at(x));
         //} else {
