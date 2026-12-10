@@ -27,17 +27,22 @@ std::vector<std::string> makeVec(const std::string& str) {
     return ret;
 }
 
-uint64_t getTime(const std::vector<std::string>& grid) {
-    uint64_t res{};
+uint64_t getSpecificTime(const size_t x, const size_t y, const char c) {
     const std::map<char, uint64_t> shapes{{'|', 2}, {'-', 3},  {'F', 5},
                                           {'7', 7}, {'L', 11}, {'J', 13}};
+    if (shapes.contains(c)) {
+        const uint64_t fac = 1 + y + x * 1000;
+        return shapes.at(c) * fac;
+    }
+    return 0;
+}
+
+uint64_t getTime(const std::vector<std::string>& grid) {
+    uint64_t res{};
     for (size_t y{}; y < grid.size(); ++y) {
         for (size_t x{}; x < grid.at(0).size(); ++x) {
-            const uint64_t fac = 1 + y + x * 1000;
             const auto c = grid.at(y).at(x);
-            if (shapes.contains(c)) {
-                res += shapes.at(c) * fac;
-            }
+            res += getSpecificTime(x, y, c);
         }
     }
 
@@ -129,6 +134,38 @@ void fillGrid(std::vector<std::string>& grid) {
     }
 }
 
+// dir
+// ^ == 0
+// > == 1
+// v == 2
+// < == 3
+
+struct Node {
+    size_t x{};
+    size_t y{};
+};
+
+std::vector<std::string> grid_t;
+const std::array<char, 6> next{'-', '|', 'L', 'F', 'J', '7'};
+size_t expectedSteps{};
+std::set<Node> visited;
+
+uint64_t findPath(const Node node, const uint8_t dir, const uint64_t time, const uint64_t steps) {
+    const auto isVisited = !visited.insert(node).second;
+    if (isVisited) {
+        if (x == 0 and y == 0) {
+            if (expectedSteps == steps) {
+                return time; // + getSpecificTime(x, y, grid_t.at(y).at(x));
+            } else {
+                return 0;
+            }
+        }
+        return 0;
+    }
+
+    const auto current = grid.at(node.y).at(node.x);
+}
+
 int main(int argc, char* argv[]) {
     const auto input = readInput();
     // std::cout << input;
@@ -136,6 +173,8 @@ int main(int argc, char* argv[]) {
 
     for (auto& line : grid) {
         std::cout << line << std::endl;
+        if (line.at('.'))
+            ++expectedSteps;
     }
 
     fillGrid(grid);
