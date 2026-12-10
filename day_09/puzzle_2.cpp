@@ -148,22 +148,20 @@ struct Node {
 std::vector<std::string> grid_t;
 const std::array<char, 6> next{'-', '|', 'L', 'F', 'J', '7'};
 size_t expectedSteps{};
-std::set<Node> visited;
+// std::set<Node> visited;
 
 uint64_t findPath(const Node node, const uint8_t dir, const uint64_t time, const uint64_t steps) {
-    const auto isVisited = !visited.insert(node).second;
-    if (isVisited) {
-        if (x == 0 and y == 0) {
-            if (expectedSteps == steps) {
-                return time; // + getSpecificTime(x, y, grid_t.at(y).at(x));
-            } else {
-                return 0;
-            }
+    // const auto isVisited = !visited.insert(node).second;
+    if (node.x == 0 and node.y == 0) {
+        if (expectedSteps == steps) {
+            return time; // + getSpecificTime(x, y, grid_t.at(y).at(x));
+        } else {
+            return 0;
         }
-        return 0;
     }
+    return 0;
 
-    const auto current = grid.at(node.y).at(node.x);
+    const auto current = grid_t.at(node.y).at(node.x);
 }
 
 int main(int argc, char* argv[]) {
@@ -173,8 +171,10 @@ int main(int argc, char* argv[]) {
 
     for (auto& line : grid) {
         std::cout << line << std::endl;
-        if (line.at('.'))
-            ++expectedSteps;
+        for (size_t i{}; i < line.size(); ++i) {
+            if (line.at(i) == '.')
+                ++expectedSteps;
+        }
     }
 
     fillGrid(grid);
