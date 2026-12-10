@@ -299,6 +299,9 @@ uint64_t findPath(const Node node, const char dir, const uint64_t time, const ui
     } catch (const std::out_of_range& e) {
         std::cout << std::format(" EXCEPTION:  x: {}, y: {}", node.x, node.y) << std::endl;
     }
+    std::cout << std::format("ERROR:  x: {}, y: {}, dir: {}, current: {}", node.x, node.y, dir,
+                             grid_t.at(node.y).at(node.x))
+              << std::endl;
     return 0;
 }
 
