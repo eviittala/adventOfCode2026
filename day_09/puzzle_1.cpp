@@ -166,7 +166,7 @@ void fillGrid(std::vector<std::string>& grid) {
                 // if (not isValidLeft(left) and isValidRight(right) and not isValidUp(up) and
                 //    isValidDown(down)) {
                 if ((isValid(left, {"#J7|"}) and isValid(right, {".-J7"}) and
-                     isValid(up, {"#JL"}) and isValid(down, {".|LJ"})) or
+                     isValid(up, {"#JL-"}) and isValid(down, {".|LJ"})) or
                     (isValid(down, "|JL") and isValid(right, "-7J"))) {
                     grid.at(y).at(x) = 'F';
                     keepgoing = true;
@@ -209,8 +209,8 @@ void fillGrid(std::vector<std::string>& grid) {
 
                 // if (not isValidLeft(left) and not isValidRight(right) and isValidUp(up) and
                 //     isValidDown(down)) {
-                if ((isValid(up, {"|F7"}) and isValid(down, {"|LJ"})/* and
-                    isValid(left, {"#|7J"}) and isValid(right, "#|LF")*/) or (isValid(left, "|#J7") and isValid(right, "|#FL"))) {
+                if ((isValid(up, {"|F7"}) and isValid(down, {"|LJ"})) or
+                    (isValid(left, "|#J7") and isValid(right, "|#FL"))) {
                     grid.at(y).at(x) = '|';
                     keepgoing = true;
                 }
@@ -238,3 +238,4 @@ int main(int argc, char* argv[]) {
     return EXIT_SUCCESS;
 }
 // Solutions is 7732314178  // TOO LOW
+// 7984704548
