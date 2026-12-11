@@ -239,7 +239,7 @@ const std::array<char, 3> validRights{'-', '7', 'J'};
 const std::array<char, 3> validLefts{'-', 'L', 'F'};
 size_t expectedSteps{};
 
-bool isValidChar(const char c, const Node node) {
+char getNextConnection(const Node node, const char dir) {
 
     // If there is a clear connection, then Char is not valid
     const size_t x = node.x;
@@ -251,31 +251,85 @@ bool isValidChar(const char c, const Node node) {
     const char up = y - 1 < size_y ? grid_t.at(y - 1).at(x) : '#';
     const char down = y + 1 < size_y ? grid_t.at(y + 1).at(x) : '#';
 
-    if (isValid(left, validLefts) and isValid(right, validRights)) {
-        return c == '-';
-    }
+    switch (dir) {
+    case '>':
+        if (isValid(up, validUps)) {
+            return 'J';
+        }
+        if (isValid(down, validDowns)) {
+            return '7';
+        }
+        if (isValid(right, validRights)) {
+            return '-';
+        }
+        break;
 
-    if (isValid(up, validUps) and isValid(down, validDowns)) {
-        return c == '|';
-    }
+    case '<':
+        if (isValid(up, validUps)) {
+            return 'L';
+        }
+        if (isValid(down, validDowns)) {
+            return 'F';
+        }
+        if (isValid(left, validLefts)) {
+            return '-';
+        }
+        break;
 
-    if (isValid(left, validLefts) and isValid(up, validUps)) {
-        return c == 'J';
-    }
+    case 'v':
+        if (isValid(right, validRights)) {
+            return 'L';
+        }
+        if (isValid(left, validLefts)) {
+            return 'J';
+        }
+        if (isValid(down, validDowns)) {
+            return '|';
+        }
+        break;
 
-    if (isValid(left, validLefts) and isValid(down, validDowns)) {
-        return c == '7';
-    }
+    case '^':
+        if (isValid(right, validRights)) {
+            return 'F';
+        }
+        if (isValid(left, validLefts)) {
+            return '7';
+        }
+        if (isValid(up, validUps)) {
+            return '|';
+        }
+        break;
 
-    if (isValid(right, validRights) and isValid(up, validUps)) {
-        return c == 'L';
-    }
+    default:
+        break;
+    };
 
-    if (isValid(right, validRights) and isValid(down, validDowns)) {
-        return c == 'F';
-    }
-
-    return true;
+    //    if (isValid(left, validLefts) and isValid(right, validRights)) {
+    //        return c == '-';
+    //    }
+    //
+    //    if (isValid(up, validUps) and isValid(down, validDowns)) {
+    //        return c == '|';
+    //    }
+    //
+    //    if (isValid(left, validLefts) and isValid(up, validUps)) {
+    //        return c == 'J';
+    //    }
+    //
+    //    if (isValid(left, validLefts) and isValid(down, validDowns)) {
+    //        return c == '7';
+    //    }
+    //
+    //    if (isValid(right, validRights) and isValid(up, validUps)) {
+    //        return c == 'L';
+    //    }
+    //
+    //    if (isValid(right, validRights) and isValid(down, validDowns)) {
+    //        return c == 'F';
+    //    }
+    //
+    //    return true;
+    return '.';
 }
 
 uint64_t findPath(const Node node, const char dir, const uint64_t time, const uint64_t steps,
@@ -323,22 +377,36 @@ uint64_t findPath(const Node node, const char dir, const uint64_t time, const ui
 
             return findPath(node.toNext(nextDir), nextDir, newTime, steps + 1, visited);
         } else if (current == '.') {
-            // uint64_t longestTime{};
-            for (const auto nextC : validC) {
-                if (isDirValid(nextC, dir) /*and isValidChar(nextC, node)*/) {
-                    const auto newTime = time + getSpecificTime(node.x, node.y, nextC);
-                    const auto nextDir = getNextDir(nextC, dir);
-                    const auto nextNode = node.toNext(nextDir);
-                    if (nextNode.x < size_x and nextNode.y < size_y) {
-                        const auto retTime =
-                            findPath(nextNode, nextDir, newTime, steps + 1, visited);
-                        if (retTime != 0)
-                            return retTime;
-                        // longestTime = std::max(retTime, longestTime);
+            const char nextConnection = getNextConnection(node, dir);
+            if (nextConnection != '.') {
+                const auto newTime = time + getSpecificTime(node.x, node.y, nextConnection);
+                const auto nextDir = getNextDir(nextConnection, dir);
+                const auto nextNode = node.toNext(nextDir);
+                if (nextNode.x < size_x and nextNode.y < size_y) {
+                    const auto retTime = findPath(nextNode, nextDir, newTime, steps + 1, visited);
+                    if (retTime != 0)
+                        return retTime;
+                } else {
+                    std::cout << std::format(
+                                     "Connection ERROR:  x: {}, y: {}, dir: {}, nextConnection: {}",
+                                     node.x, node.y, dir, nextConnection)
+                              << std::endl;
+                }
+            } else {
+                for (const auto nextMove : validC) {
+                    if (isDirValid(nextMove, dir) /*and isValidChar(nextMove, node)*/) {
+                        const auto newTime = time + getSpecificTime(node.x, node.y, nextMove);
+                        const auto nextDir = getNextDir(nextMove, dir);
+                        const auto nextNode = node.toNext(nextDir);
+                        if (nextNode.x < size_x and nextNode.y < size_y) {
+                            const auto retTime =
+                                findPath(nextNode, nextDir, newTime, steps + 1, visited);
+                            if (retTime != 0)
+                                return retTime;
+                        }
                     }
                 }
             }
-            // return longestTime;
         }
 
     } catch (const std::out_of_range& e) {
