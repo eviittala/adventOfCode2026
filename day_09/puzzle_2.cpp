@@ -238,10 +238,10 @@ const std::array<char, 3> validDowns{'|', 'L', 'J'};
 const std::array<char, 3> validRights{'-', '7', 'J'};
 const std::array<char, 3> validLefts{'-', 'L', 'F'};
 size_t expectedSteps{};
+constexpr char noNextConnection = 'E';
 
 char getNextConnection(const Node node, const char dir) {
 
-    // If there is a clear connection, then Char is not valid
     const size_t x = node.x;
     const size_t y = node.y;
     const size_t size_x = grid_t.at(0).size();
@@ -304,32 +304,7 @@ char getNextConnection(const Node node, const char dir) {
         break;
     };
 
-    //    if (isValid(left, validLefts) and isValid(right, validRights)) {
-    //        return c == '-';
-    //    }
-    //
-    //    if (isValid(up, validUps) and isValid(down, validDowns)) {
-    //        return c == '|';
-    //    }
-    //
-    //    if (isValid(left, validLefts) and isValid(up, validUps)) {
-    //        return c == 'J';
-    //    }
-    //
-    //    if (isValid(left, validLefts) and isValid(down, validDowns)) {
-    //        return c == '7';
-    //    }
-    //
-    //    if (isValid(right, validRights) and isValid(up, validUps)) {
-    //        return c == 'L';
-    //    }
-    //
-    //    if (isValid(right, validRights) and isValid(down, validDowns)) {
-    //        return c == 'F';
-    //    }
-    //
-    //    return true;
-    return '.';
+    return noNextConnection;
 }
 
 uint64_t findPath(const Node node, const char dir, const uint64_t time, const uint64_t steps,
@@ -378,7 +353,7 @@ uint64_t findPath(const Node node, const char dir, const uint64_t time, const ui
             return findPath(node.toNext(nextDir), nextDir, newTime, steps + 1, visited);
         } else if (current == '.') {
             const char nextConnection = getNextConnection(node, dir);
-            if (nextConnection != '.') {
+            if (nextConnection != noNextConnection) {
                 const auto newTime = time + getSpecificTime(node.x, node.y, nextConnection);
                 const auto nextDir = getNextDir(nextConnection, dir);
                 const auto nextNode = node.toNext(nextDir);
