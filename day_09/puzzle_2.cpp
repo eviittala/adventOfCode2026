@@ -346,7 +346,7 @@ char getNextConnection(const Node node, const char dir) {
 }
 
 uint64_t findPath(const Node node, const char dir, const uint64_t time, const uint64_t steps,
-                  std::set<std::pair<size_t, size_t>> visited) {
+                  std::set<std::pair<size_t, size_t>>& visited) {
     const size_t size_x = grid_t.at(0).size();
     const size_t size_y = grid_t.size();
     const auto isVisited = !visited.insert({node.x, node.y}).second;
@@ -416,8 +416,9 @@ uint64_t findPath(const Node node, const char dir, const uint64_t time, const ui
                         const auto nextDir = getNextDir(nextMove, dir);
                         const auto nextNode = node.toNext(nextDir);
                         if (nextNode.x < size_x and nextNode.y < size_y) {
+                            auto visited_t = visited;
                             const auto retTime =
-                                findPath(nextNode, nextDir, newTime, steps + 1, visited);
+                                findPath(nextNode, nextDir, newTime, steps + 1, visited_t);
                             if (retTime != 0)
                                 return retTime;
                         }
