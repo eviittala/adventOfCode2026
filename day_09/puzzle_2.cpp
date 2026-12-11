@@ -242,7 +242,6 @@ constexpr char noNextConnection = 'N';
 constexpr char errorConnection = 'E';
 
 char getNextConnection(const Node node, const char dir) {
-
     const size_t x = node.x;
     const size_t y = node.y;
     const size_t size_x = grid_t.at(0).size();
@@ -412,7 +411,7 @@ uint64_t findPath(const Node node, const char dir, const uint64_t time, const ui
                 }
             } else {
                 for (const auto nextMove : validC) {
-                    if (isDirValid(nextMove, dir) /*and isValidChar(nextMove, node)*/) {
+                    if (isDirValid(nextMove, dir)) {
                         const auto newTime = time + getSpecificTime(node.x, node.y, nextMove);
                         const auto nextDir = getNextDir(nextMove, dir);
                         const auto nextNode = node.toNext(nextDir);
