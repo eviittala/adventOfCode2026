@@ -233,8 +233,50 @@ char getNextDir(const char c, const char dir) {
 
 std::vector<std::string> grid_t;
 const std::array<char, 6> validC{'-', '|', 'L', 'F', 'J', '7'};
+const std::array<char, 3> validUps{'|', 'F', '7'};
+const std::array<char, 3> validDowns{'|', 'L', 'J'};
+const std::array<char, 3> validRights{'-', '7', 'J'};
+const std::array<char, 3> validLefts{'-', 'L', 'F'};
 size_t expectedSteps{};
-// std::set<Node> visited;
+
+bool isValidChar(const char c, const Node node) {
+
+    // If there is a clear connection, then Char is not valid
+    const size_t x = node.x;
+    const size_t y = node.y;
+    const size_t size_x = grid_t.at(0).size();
+    const size_t size_y = grid_t.size();
+    const char left = x - 1 < size_x ? grid_t.at(y).at(x - 1) : '#';
+    const char right = x + 1 < size_x ? grid_t.at(y).at(x + 1) : '#';
+    const char up = y - 1 < size_y ? grid_t.at(y - 1).at(x) : '#';
+    const char down = y + 1 < size_y ? grid_t.at(y + 1).at(x) : '#';
+
+    if (isValid(left, validLefts) and isValid(right, validRights)) {
+        return c == '-';
+    }
+
+    if (isValid(up, validUps) and isValid(down, validDowns)) {
+        return c == '|';
+    }
+
+    if (isValid(left, validLefts) and isValid(up, validUps)) {
+        return c == 'J';
+    }
+
+    if (isValid(left, validLefts) and isValid(down, validDowns)) {
+        return c == '7';
+    }
+
+    if (isValid(right, validRights) and isValid(up, validUps)) {
+        return c == 'L';
+    }
+
+    if (isValid(right, validRights) and isValid(down, validDowns)) {
+        return c == 'F';
+    }
+
+    return true;
+}
 
 uint64_t findPath(const Node node, const char dir, const uint64_t time, const uint64_t steps,
                   std::set<std::pair<size_t, size_t>> visited) {
@@ -283,7 +325,7 @@ uint64_t findPath(const Node node, const char dir, const uint64_t time, const ui
         } else if (current == '.') {
             // uint64_t longestTime{};
             for (const auto nextC : validC) {
-                if (isDirValid(nextC, dir)) {
+                if (isDirValid(nextC, dir) and isValidChar(nextC, node)) {
                     const auto newTime = time + getSpecificTime(node.x, node.y, nextC);
                     const auto nextDir = getNextDir(nextC, dir);
                     const auto nextNode = node.toNext(nextDir);
@@ -333,7 +375,7 @@ int main(int argc, char* argv[]) {
     for (auto& line : grid) {
         std::cout << line << std::endl;
     }
-
+    // https://github.com/biggysmith/advent_of_code_2026/blob/master/src/day09/day9.cpp
     std::set<std::pair<size_t, size_t>> nodes;
     const auto time = findPath({0, 0}, '^', 0, 0, nodes);
     std::cout << std::format("Solutions is {}", time) << std::endl;
