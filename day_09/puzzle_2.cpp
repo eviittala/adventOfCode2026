@@ -443,6 +443,7 @@ void setExpectedSteps(const std::vector<std::string>& grid) {
                 ++expectedSteps;
         }
     }
+    std::cout << std::format("ExpectedSteps: {}", expectedSteps) << std::endl;
 }
 
 int main(int argc, char* argv[]) {
