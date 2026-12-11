@@ -238,7 +238,8 @@ const std::array<char, 3> validDowns{'|', 'L', 'J'};
 const std::array<char, 3> validRights{'-', '7', 'J'};
 const std::array<char, 3> validLefts{'-', 'L', 'F'};
 size_t expectedSteps{};
-constexpr char noNextConnection = 'E';
+constexpr char noNextConnection = 'N';
+constexpr char errorConnection = 'E';
 
 char getNextConnection(const Node node, const char dir) {
 
@@ -252,53 +253,91 @@ char getNextConnection(const Node node, const char dir) {
     const char down = y + 1 < size_y ? grid_t.at(y + 1).at(x) : '#';
 
     switch (dir) {
-    case '>':
+    case '>': {
+        char ret = noNextConnection;
         if (isValid(up, validUps)) {
-            return 'J';
+            ret = 'J';
         }
         if (isValid(down, validDowns)) {
-            return '7';
+            if (ret != noNextConnection) {
+                return errorConnection;
+            }
+            ret = '7';
         }
         if (isValid(right, validRights)) {
-            return '-';
+            if (ret != noNextConnection) {
+                return errorConnection;
+            }
+            ret = '-';
         }
-        break;
+        return ret;
+    } break;
 
-    case '<':
+    case '<': {
+        char ret = noNextConnection;
         if (isValid(up, validUps)) {
-            return 'L';
+            ret = 'L';
         }
         if (isValid(down, validDowns)) {
-            return 'F';
+            if (ret != noNextConnection) {
+                return errorConnection;
+            }
+            ret = 'F';
         }
         if (isValid(left, validLefts)) {
-            return '-';
+            if (ret != noNextConnection) {
+                return errorConnection;
+            }
+            ret = '-';
         }
-        break;
+        return ret;
+    } break;
 
-    case 'v':
+    case 'v': {
+        char ret = noNextConnection;
         if (isValid(right, validRights)) {
-            return 'L';
+            if (ret != noNextConnection) {
+                return errorConnection;
+            }
+            ret = 'L';
         }
         if (isValid(left, validLefts)) {
-            return 'J';
+            if (ret != noNextConnection) {
+                return errorConnection;
+            }
+            ret = 'J';
         }
         if (isValid(down, validDowns)) {
-            return '|';
+            if (ret != noNextConnection) {
+                return errorConnection;
+            }
+            ret = '|';
         }
-        break;
+        return ret;
+    } break;
 
-    case '^':
+    case '^': {
+        char ret = noNextConnection;
         if (isValid(right, validRights)) {
-            return 'F';
+            if (ret != noNextConnection) {
+                return errorConnection;
+            }
+            ret = 'F';
         }
         if (isValid(left, validLefts)) {
-            return '7';
+            if (ret != noNextConnection) {
+                return errorConnection;
+            }
+            ret = '7';
         }
         if (isValid(up, validUps)) {
-            return '|';
+            if (ret != noNextConnection) {
+                return errorConnection;
+            }
+            ret = '|';
         }
-        break;
+        return ret;
+    } break;
 
     default:
         break;
@@ -353,6 +392,10 @@ uint64_t findPath(const Node node, const char dir, const uint64_t time, const ui
             return findPath(node.toNext(nextDir), nextDir, newTime, steps + 1, visited);
         } else if (current == '.') {
             const char nextConnection = getNextConnection(node, dir);
+            if (nextConnection == errorConnection) {
+                std::cout << "Error in connection " << std::endl;
+                return 0;
+            }
             if (nextConnection != noNextConnection) {
                 const auto newTime = time + getSpecificTime(node.x, node.y, nextConnection);
                 const auto nextDir = getNextDir(nextConnection, dir);
