@@ -364,9 +364,9 @@ uint64_t findPath(const Node node, const char dir, const uint64_t time, const ui
         //}
     }
 
-    if (++debugC % 10000 == 0) {
-        std::cout << std::format("Searching: x: {}, y: {}, dir: {}, steps: {}", node.x, node.y, dir,
-                                 steps)
+    if (++debugC % 1000000 == 0) {
+        std::cout << std::format("Searching: x: {}, y: {}, dir: {}, steps: {}/{}", node.x, node.y,
+                                 dir, steps, expectedSteps)
                   << std::endl;
     }
 
