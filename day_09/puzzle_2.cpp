@@ -345,6 +345,8 @@ char getNextConnection(const Node node, const char dir) {
     return noNextConnection;
 }
 
+uint64_t debugC{};
+
 uint64_t findPath(const Node node, const char dir, const uint64_t time, const uint64_t steps,
                   std::set<std::pair<size_t, size_t>>& visited) {
     const size_t size_x = grid_t.at(0).size();
@@ -360,6 +362,12 @@ uint64_t findPath(const Node node, const char dir, const uint64_t time, const ui
         //} else {
         //    return 0;
         //}
+    }
+
+    if (++debugC % 10000 == 0) {
+        std::cout << std::format("Searching: x: {}, y: {}, dir: {}, steps: {}", node.x, node.y, dir,
+                                 steps)
+                  << std::endl;
     }
 
     if (expectedSteps < steps or isVisited) {
