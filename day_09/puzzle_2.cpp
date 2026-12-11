@@ -325,7 +325,7 @@ uint64_t findPath(const Node node, const char dir, const uint64_t time, const ui
         } else if (current == '.') {
             // uint64_t longestTime{};
             for (const auto nextC : validC) {
-                if (isDirValid(nextC, dir) and isValidChar(nextC, node)) {
+                if (isDirValid(nextC, dir) /*and isValidChar(nextC, node)*/) {
                     const auto newTime = time + getSpecificTime(node.x, node.y, nextC);
                     const auto nextDir = getNextDir(nextC, dir);
                     const auto nextNode = node.toNext(nextDir);
