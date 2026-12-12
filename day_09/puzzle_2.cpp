@@ -214,7 +214,6 @@ Circuit isCompleteCircuit(const std::vector<std::string>& grid, const size_t len
                     for (size_t i{}; i < delta.size(); ++i) {
                         const size_t nx = node.x + delta.at(i).first;
                         const size_t ny = node.y + delta.at(i).second;
-
                         const char next = getElem(grid, {nx, ny});
                         const bool connection = connects(grid.at(node.y).at(node.x), dir_t(i));
 
