@@ -251,14 +251,84 @@ void makeBetweens() {
     }
 }
 
+std::vector<std::string> getLines(const std::vector<std::string>& vec, const std::string& str) {
+    std::vector<std::string> ret;
+
+    for (const auto& line : vec) {
+        // if (line.find(str) != std::string::npos) {
+        const std::string pat = "\\b" + str + "\\b";
+        if (std::regex_search(line, std::regex(pat))) {
+            std::cout << line << std::endl;
+            ret.push_back(line);
+        }
+    }
+
+    return ret;
+}
+
+const std::regex reAt(R"(\w+ is at (\d+),(\d+))");
+const std::regex reFrom(R"(\w+ is ([-+])(\d+),([-+])(\d+) from (\w+))");
+const std::regex reBetween(R"((\w+) is between (\w+) and (\w+))");
+std::pair<uint64_t, uint64_t> solver(const std::vector<std::string>& vec, const std::string str) {
+    // 1. Find all lines where str is present
+    // 2. If .at found -> return the value
+    // 3. Otherwise try to solve equation
+
+    const std::vector<std::string> lines = getLines(vec, str);
+    std::smatch sm;
+    for (const auto& line : lines) {
+        if (std::regex_match(line, sm, reAt)) {
+            return {std::stoi(sm[1]), std::stoi(sm[2])};
+        }
+    }
+
+    for (const auto& line : lines) {
+        if (std::regex_match(line, sm, reBetween)) {
+            const std::string str0 = sm[1];
+            const std::string str1 = sm[2];
+            const std::string str2 = sm[3];
+            if (str0 == str) {
+                const auto [coord1x, coord1y] = solver(vec, str1);
+                const auto [coord2x, coord2y] = solver(vec, str2);
+                if (coord1x != 0 and coord1y != 0 and coord2x != 0 and coord2y != 0) {
+                    const auto [coordX, coordY] =
+                        getBetween({coord1x, coord1y}, {coord2x, coord2y});
+                    if (coordX != 0 and coordY != 0) {
+                        return {coordX, coordY};
+                    }
+                }
+            }
+            if (str1 == str) {
+                const auto [coord0x, coord0y] = solver(vec, str0);
+                const auto [coord2x, coord2y] = solver(vec, str2);
+                if (coord0x != 0 and coord0y != 0 and coord2x != 0 and coord2y != 0) {
+                    const auto [coordX, coordY] =
+                        // TODO Eero:
+                        getBetween({coord0x, coord0y}, {coord2x, coord2y});
+                    if (coordX != 0 and coordY != 0) {
+                        return {coordX, coordY};
+                    }
+                }
+            }
+        }
+    }
+
+    return {0, 0};
+}
+
 int main(int argc, char* argv[]) {
     // Check this:
     // https://www.reddit.com/r/adventofcode/comments/1yez2i0/2026_day_7_part_2_why_your_solution_for_part_2/
     const auto input = readInput();
     auto vec = makeVec(input);
-    for (auto& v : vec) {
-        std::cout << v << std::endl;
-    }
+    // for (auto& v : vec) {
+    //     std::cout << v << std::endl;
+    // }
+    const auto coords = solver(vec, "RP");
+    std::cout << std::format("--- solver RP: ({}, {})", coords.first, coords.second) << std::endl;
+    const auto coords2 = solver(vec, "NSFD");
+    std::cout << std::format("--- solver NSFD: ({}, {})", coords2.first, coords2.second)
+              << std::endl;
     // TODO Eero: solve values
     // and then make solver - good luck
 
