@@ -88,19 +88,20 @@ char getElem(const std::vector<std::string>& grid, const Node node) {
     return 'E';
 }
 
-struct trace_t {
-    char tile;
-    bool up, down, left, right;
+struct Element {
+    char val;
+    std::array<char, 2> dirs;
 };
 
-trace_t traces[] = {{'7', 0, 1, 1, 0}, {'F', 0, 1, 0, 1}, {'J', 1, 0, 1, 0},
-                    {'L', 1, 0, 0, 1}, {'|', 1, 1, 0, 0}, {'-', 0, 0, 1, 1}};
+Element elements[] = {{'7', {'<', 'v'}}, {'F', {'>', 'v'}}, {'J', {'<', '^'}},
+                      {'L', {'>', '^'}}, {'|', {'v', '^'}}, {'-', {'>', '<'}}};
 
-bool isConnected(const char next, bool expected, bool actual) {
+bool isConnected(const char next, const bool canMove, const std::array<char, 2>& moves,
+                 const char dir) {
     if (next == '.') {
         return true;
     }
-    return expected == actual;
+    return canMove == (std::ranges::find(moves, dir) != std::end(moves));
 }
 
 constexpr std::array<char, 3> upDirs{'F', '7', '|'};
@@ -131,13 +132,14 @@ std::vector<char> getMoves(const std::vector<std::string>& grid, const Node node
         const bool canMoveLeft = canMove(leftDirs, leftElem);
         const bool canMoveRight = canMove(rightDirs, rightElem);
 
-        for (auto& trace : traces) {
-            if (!isConnected(upElem, canMoveUp, trace.up) ||
-                !isConnected(downElem, canMoveDown, trace.down) ||
-                !isConnected(leftElem, canMoveLeft, trace.left) ||
-                !isConnected(rightElem, canMoveRight, trace.right))
-                continue;
-            ret.push_back(trace.tile);
+        for (auto& elem : elements) {
+            if (isConnected(upElem, canMoveUp, elem.dirs, '^') and
+                isConnected(downElem, canMoveDown, elem.dirs, 'v') and
+                isConnected(leftElem, canMoveLeft, elem.dirs, '<') and
+                isConnected(rightElem, canMoveRight, elem.dirs, '>')) {
+                // Try this element
+                ret.push_back(elem.val);
+            }
         }
     }
 
