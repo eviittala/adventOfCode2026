@@ -180,24 +180,25 @@ bool fillGrid(std::vector<std::string>& grid) {
 }
 
 enum dir_t { e_left = 0, e_down, e_right, e_up };
-bool connects(char c, dir_t dir) {
+bool connects(const char c, const dir_t dir) {
     switch (c) {
     case '-':
-        return dir == e_left || dir == e_right;
+        return dir == e_left or dir == e_right;
     case '|':
-        return dir == e_up || dir == e_down;
+        return dir == e_up or dir == e_down;
     case 'F':
-        return dir == e_down || dir == e_right;
+        return dir == e_down or dir == e_right;
     case '7':
-        return dir == e_down || dir == e_left;
+        return dir == e_down or dir == e_left;
     case 'L':
-        return dir == e_up || dir == e_right;
+        return dir == e_up or dir == e_right;
     case 'J':
-        return dir == e_up || dir == e_left;
+        return dir == e_up or dir == e_left;
     default:
         return false;
     }
 }
+
 enum class Circuit : uint8_t { finish, invalid, unfinish };
 
 Circuit isCompleteCircuit(const std::vector<std::string>& grid, const size_t len) {
@@ -227,28 +228,29 @@ Circuit isCompleteCircuit(const std::vector<std::string>& grid, const size_t len
                     ++count;
 
                     for (size_t i{}; i < delta.size(); ++i) {
-                        const size_t nx = node.x + delta.at(i).first;
-                        const size_t ny = node.y + delta.at(i).second;
+                        const auto [dx, dy] = delta.at(i);
+                        const size_t nx = node.x + dx;
+                        const size_t ny = node.y + dy;
                         const char next = getElem(grid, {nx, ny});
-                        const bool connection = connects(grid.at(node.y).at(node.x), dir_t(i));
+                        const bool isConnected = connects(grid.at(node.y).at(node.x), dir_t(i));
 
                         if (next == '.') {
-                            if (connection) {
+                            if (isConnected) {
                                 closed = false;
                             }
                             continue;
                         }
 
-                        if (connection != connects(next, opposite[i])) {
+                        if (isConnected != connects(next, opposite[i])) {
                             return Circuit::invalid;
                         }
 
-                        if (not connection) {
+                        if (not isConnected) {
                             continue;
                         }
 
                         if (visited.insert({nx, ny}).second) {
-                            pending.push_back({nx, ny});
+                            pending.push_back(Node{.x = nx, .y = ny});
                         }
                     }
                 }
