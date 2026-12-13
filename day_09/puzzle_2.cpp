@@ -96,11 +96,24 @@ struct trace_t {
 trace_t traces[] = {{'7', 0, 1, 1, 0}, {'F', 0, 1, 0, 1}, {'J', 1, 0, 1, 0},
                     {'L', 1, 0, 0, 1}, {'|', 1, 1, 0, 0}, {'-', 0, 0, 1, 1}};
 
-bool conection_allowed(char neighbour, bool expected, bool actual) {
-    if (neighbour == '.') {
+bool isConnected(const char next, bool expected, bool actual) {
+    if (next == '.') {
         return true;
     }
     return expected == actual;
+}
+
+constexpr std::array<char, 3> upDirs{'F', '7', '|'};
+constexpr std::array<char, 3> downDirs{'L', 'J', '|'};
+constexpr std::array<char, 3> leftDirs{'F', 'L', '-'};
+constexpr std::array<char, 3> rightDirs{'7', 'J', '-'};
+
+bool canMove(const std::array<char, 3>& dir, const char c) {
+    if (std::ranges::find(dir, c) != std::end(dir)) {
+        return true;
+    }
+
+    return false;
 }
 
 std::vector<char> getMoves(const std::vector<std::string>& grid, const Node node) {
@@ -108,21 +121,21 @@ std::vector<char> getMoves(const std::vector<std::string>& grid, const Node node
     const char elem = getElem(grid, node);
 
     if (elem == '.') {
-        const char up = getElem(grid, node.up());
-        const char down = getElem(grid, node.down());
-        const char left = getElem(grid, node.left());
-        const char right = getElem(grid, node.right());
+        const char upElem = getElem(grid, node.up());
+        const char downElem = getElem(grid, node.down());
+        const char leftElem = getElem(grid, node.left());
+        const char rightElem = getElem(grid, node.right());
 
-        const bool canMoveUp = up == 'F' or up == '7' or up == '|';
-        const bool canMoveDown = down == 'L' or down == 'J' or down == '|';
-        const bool canMoveLeft = left == 'F' or left == 'L' or left == '-';
-        const bool canMoveRight = right == '7' or right == 'J' or right == '-';
+        const bool canMoveUp = canMove(upDirs, upElem);
+        const bool canMoveDown = canMove(downDirs, downElem);
+        const bool canMoveLeft = canMove(leftDirs, leftElem);
+        const bool canMoveRight = canMove(rightDirs, rightElem);
 
         for (auto& trace : traces) {
-            if (!conection_allowed(up, canMoveUp, trace.up) ||
-                !conection_allowed(down, canMoveDown, trace.down) ||
-                !conection_allowed(left, canMoveLeft, trace.left) ||
-                !conection_allowed(right, canMoveRight, trace.right))
+            if (!isConnected(upElem, canMoveUp, trace.up) ||
+                !isConnected(downElem, canMoveDown, trace.down) ||
+                !isConnected(leftElem, canMoveLeft, trace.left) ||
+                !isConnected(rightElem, canMoveRight, trace.right))
                 continue;
             ret.push_back(trace.tile);
         }
