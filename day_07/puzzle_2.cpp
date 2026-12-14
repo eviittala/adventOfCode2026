@@ -49,29 +49,27 @@ std::map<std::string, std::string> makeMap(const std::string& str) {
     return ret;
 }
 
-std::pair<uint64_t, uint64_t> getFrom(const int val0, const int val1,
-                                      const std::pair<uint64_t, uint64_t> from) {
+using Location = std::pair<int, int>;
+
+Location getFrom(const int val0, const int val1, Location from) {
     return {from.first + val0, from.second + val1};
 }
 
-std::pair<uint64_t, uint64_t> getBetween(const std::pair<uint64_t, uint64_t> vals_0,
-                                         const std::pair<uint64_t, uint64_t> vals_1) {
-    const uint64_t between_x =
-        std::min(vals_0.first, vals_1.first) + std::abs((int)vals_0.first - (int)vals_1.first) / 2;
-    const uint64_t between_y = std::min(vals_0.second, vals_1.second) +
-                               std::abs((int)vals_0.second - (int)vals_1.second) / 2;
+Location getBetween(const Location vals_0, const Location vals_1) {
+    const auto [x_0, y_0] = vals_0;
+    const auto [x_1, y_1] = vals_1;
+    const uint64_t between_x = std::min(x_0, x_1) + std::abs((int)x_0 - (int)x_1) / 2;
+    const uint64_t between_y = std::min(y_0, y_1) + std::abs((int)y_0 - (int)y_1) / 2;
     return {between_x, between_y};
 }
-std::pair<uint64_t, uint64_t> getBetweenVal(const std::pair<uint64_t, uint64_t> vals_0,
-                                            const std::pair<uint64_t, uint64_t> vals_1) {
-    const uint64_t diff_x =
-        std::max(vals_0.first, vals_1.first) - std::min(vals_0.first, vals_1.first);
-    const uint64_t diff_y =
-        std::max(vals_0.second, vals_1.second) - std::min(vals_0.second, vals_1.second);
-    const uint64_t between_x =
-        vals_0.first < vals_1.first ? vals_0.first - diff_x : vals_0.first + diff_x;
-    const uint64_t between_y =
-        vals_0.second < vals_1.second ? vals_0.second - diff_y : vals_0.second + diff_y;
+
+Location getBetweenVal(const Location vals_0, const Location vals_1) {
+    const auto [x_0, y_0] = vals_0;
+    const auto [x_1, y_1] = vals_1;
+    const int64_t diff_x = std::max(x_0, x_1) - std::min(x_0, x_1);
+    const int64_t diff_y = std::max(y_0, y_1) - std::min(y_0, y_1);
+    const int64_t between_x = x_0 < x_1 ? x_0 - diff_x : x_0 + diff_x;
+    const int64_t between_y = y_0 < y_1 ? y_0 - diff_y : y_0 + diff_y;
     return {between_x, between_y};
 }
 
@@ -251,15 +249,26 @@ void makeBetweens() {
     }
 }
 
-std::vector<std::string> getLines(const std::vector<std::string>& vec, const std::string& str) {
+std::vector<std::string> getLines(const std::vector<std::string>& vec, const std::string& str,
+                                  const std::vector<std::string>& noMatches) {
     std::vector<std::string> ret;
 
     for (const auto& line : vec) {
         // if (line.find(str) != std::string::npos) {
         const std::string pat = "\\b" + str + "\\b";
         if (std::regex_search(line, std::regex(pat))) {
-            std::cout << line << std::endl;
-            ret.push_back(line);
+            bool isAllowed = true;
+            for (const auto& noMatch : noMatches) {
+                const std::string noMatchPat = "\\b" + noMatch + "\\b";
+                if (std::regex_search(line, std::regex(noMatchPat))) {
+                    isAllowed = false;
+                    break;
+                }
+            }
+            if (isAllowed) {
+                std::cout << line << std::endl;
+                ret.push_back(line);
+            }
         }
     }
 
@@ -267,45 +276,117 @@ std::vector<std::string> getLines(const std::vector<std::string>& vec, const std
 }
 
 const std::regex reAt(R"(\w+ is at (\d+),(\d+))");
-const std::regex reFrom(R"(\w+ is ([-+])(\d+),([-+])(\d+) from (\w+))");
+const std::regex reFrom(R"((\w+) is ([-+])(\d+),([-+])(\d+) from (\w+))");
 const std::regex reBetween(R"((\w+) is between (\w+) and (\w+))");
-std::pair<uint64_t, uint64_t> solver(const std::vector<std::string>& vec, const std::string str) {
+std::map<std::string, Location> mem;
+
+Location solver(const std::vector<std::string>& vec, const std::string str,
+                std::vector<std::string> noMatches) {
     // 1. Find all lines where str is present
     // 2. If .at found -> return the value
     // 3. Otherwise try to solve equation
 
-    const std::vector<std::string> lines = getLines(vec, str);
-    std::smatch sm;
-    for (const auto& line : lines) {
-        if (std::regex_match(line, sm, reAt)) {
-            return {std::stoi(sm[1]), std::stoi(sm[2])};
-        }
+    std::string noMatch;
+    for (auto& noM : noMatches) {
+        noMatch += noM + ":";
+    }
+    std::cout << std::format("---- Searching: {}, noMatches: {}", str, noMatch) << std::endl;
+
+    if (mem.contains(str)) {
+        return mem.at(str);
     }
 
+    const std::vector<std::string> lines = getLines(vec, str, noMatches);
+    std::smatch sm;
+
     for (const auto& line : lines) {
+        if (std::regex_match(line, sm, reAt)) {
+            const auto res = std::make_pair<int, int>(std::stoi(sm[1]), std::stoi(sm[2]));
+            mem[str] = res;
+            return res;
+        }
+        if (std::regex_match(line, sm, reFrom)) {
+            const std::string str0 = sm[1];
+            const std::string str1 = sm[6];
+            if (str0 == str) {
+                auto noMatches1 = noMatches;
+                noMatches1.push_back(str0);
+                const auto [coord1x, coord1y] = solver(vec, str1, noMatches1);
+                const char sign_0 = sm[2].str().at(0);
+                const int delta_x = sign_0 == '-' ? -std::stoi(sm[3]) : std::stoi(sm[3]);
+                const char sign_1 = sm[4].str().at(0);
+                const int delta_y = sign_1 == '-' ? -std::stoi(sm[5]) : std::stoi(sm[5]);
+                const Location loc{coord1x + delta_x, coord1y + delta_y};
+                mem[str0] = loc;
+                return loc;
+            }
+            if (str1 == str) {
+                auto noMatches1 = noMatches;
+                noMatches1.push_back(str1);
+                const auto [coord0x, coord0y] = solver(vec, str0, noMatches1);
+                const char sign_0 = sm[2].str().at(0);
+                const int delta_x = sign_0 == '-' ? std::stoi(sm[3]) : -std::stoi(sm[3]);
+                const char sign_1 = sm[4].str().at(0);
+                const int delta_y = sign_1 == '-' ? std::stoi(sm[5]) : -std::stoi(sm[5]);
+                const Location loc{coord0x + delta_x, coord0y + delta_y};
+                mem[str1] = loc;
+                return loc;
+            }
+        }
         if (std::regex_match(line, sm, reBetween)) {
             const std::string str0 = sm[1];
             const std::string str1 = sm[2];
             const std::string str2 = sm[3];
             if (str0 == str) {
-                const auto [coord1x, coord1y] = solver(vec, str1);
-                const auto [coord2x, coord2y] = solver(vec, str2);
+                auto noMatches1 = noMatches;
+                auto noMatches2 = noMatches;
+                noMatches1.push_back(str0);
+                noMatches1.push_back(str2);
+                noMatches2.push_back(str0);
+                noMatches2.push_back(str1);
+                const auto [coord1x, coord1y] = solver(vec, str1, noMatches1);
+                const auto [coord2x, coord2y] = solver(vec, str2, noMatches2);
                 if (coord1x != 0 and coord1y != 0 and coord2x != 0 and coord2y != 0) {
                     const auto [coordX, coordY] =
                         getBetween({coord1x, coord1y}, {coord2x, coord2y});
                     if (coordX != 0 and coordY != 0) {
+                        mem[str] = {coordX, coordY};
                         return {coordX, coordY};
                     }
                 }
             }
             if (str1 == str) {
-                const auto [coord0x, coord0y] = solver(vec, str0);
-                const auto [coord2x, coord2y] = solver(vec, str2);
+                auto noMatches1 = noMatches;
+                auto noMatches2 = noMatches;
+                noMatches1.push_back(str1);
+                noMatches1.push_back(str2);
+                noMatches2.push_back(str0);
+                noMatches2.push_back(str1);
+                const auto [coord0x, coord0y] = solver(vec, str0, noMatches1);
+                const auto [coord2x, coord2y] = solver(vec, str2, noMatches2);
                 if (coord0x != 0 and coord0y != 0 and coord2x != 0 and coord2y != 0) {
                     const auto [coordX, coordY] =
-                        // TODO Eero:
-                        getBetween({coord0x, coord0y}, {coord2x, coord2y});
+                        getBetweenVal({coord0x, coord0y}, {coord2x, coord2y});
                     if (coordX != 0 and coordY != 0) {
+                        mem[str] = {coordX, coordY};
+                        return {coordX, coordY};
+                    }
+                }
+            }
+            if (str2 == str) {
+                auto noMatches1 = noMatches;
+                auto noMatches2 = noMatches;
+                noMatches1.push_back(str1);
+                noMatches1.push_back(str2);
+                noMatches2.push_back(str0);
+                noMatches2.push_back(str2);
+                const auto [coord0x, coord0y] = solver(vec, str0, noMatches1);
+                const auto [coord2x, coord2y] = solver(vec, str1, noMatches2);
+                if (coord0x != 0 and coord0y != 0 and coord2x != 0 and coord2y != 0) {
+                    const auto [coordX, coordY] =
+                        getBetweenVal({coord0x, coord0y}, {coord2x, coord2y});
+                    if (coordX != 0 and coordY != 0) {
+                        mem[str] = {coordX, coordY};
                         return {coordX, coordY};
                     }
                 }
@@ -324,13 +405,18 @@ int main(int argc, char* argv[]) {
     // for (auto& v : vec) {
     //     std::cout << v << std::endl;
     // }
-    const auto coords = solver(vec, "RP");
-    std::cout << std::format("--- solver RP: ({}, {})", coords.first, coords.second) << std::endl;
-    const auto coords2 = solver(vec, "NSFD");
-    std::cout << std::format("--- solver NSFD: ({}, {})", coords2.first, coords2.second)
-              << std::endl;
-    // TODO Eero: solve values
-    // and then make solver - good luck
+    // const auto [loc_x, loc_y] = getBetweenVal({8, 8}, {10, 10});
+    // std::cout << std::format("GetBetween val ({}, {})", loc_x, loc_y) << std::endl;
+    // const auto coords = solver(vec, "RP", {});
+    // std::cout << std::format("--- solver RP: ({}, {})", coords.first, coords.second) <<
+    // std::endl;
+    const auto coords = solver(vec, "X", {});
+    std::cout << std::format("--- solver X: ({}, {})", coords.first, coords.second) << std::endl;
+    // const auto coords2 = solver(vec, "NSFD"); std::cout << std::format("--- solver
+    //  NSFD: ({}, {})", coords2.first, coords2.second)
+    //            << std::endl;
+    //   TODO Eero: solve values
+    //   and then make solver - good luck
 
     // std::cout << input;
     // map_t = makeMap(input);
