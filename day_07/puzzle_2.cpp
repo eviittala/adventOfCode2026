@@ -249,6 +249,43 @@ void makeBetweens() {
     }
 }
 
+const std::regex reAt(R"(\w+ is at (\d+),(\d+))");
+const std::regex reFrom(R"((\w+) is ([-+])(\d+),([-+])(\d+) from (\w+))");
+const std::regex reBetween(R"((\w+) is between (\w+) and (\w+))");
+
+std::string findSimilar(const std::vector<std::string>& vec, const std::string& str_0,
+                        const std::string& str_1, const std::string& str_2) {
+    std::string ret;
+    std::smatch sm;
+    const std::regex pat_0("\\b" + str_0 + "\\b");
+    const std::regex pat_1("\\b" + str_1 + "\\b");
+    const std::regex pat_2("\\b" + str_2 + "\\b");
+    for (const auto& line : vec) {
+        if (not std::regex_search(line, pat_0) and std::regex_search(line, pat_1) and
+            std::regex_search(line, pat_2)) {
+            if (std::regex_match(line, sm, reBetween)) {
+                ret = sm[1];
+                break;
+            }
+        }
+        if (std::regex_search(line, pat_0) and not std::regex_search(line, pat_1) and
+            std::regex_search(line, pat_2)) {
+            if (std::regex_match(line, sm, reBetween)) {
+                ret = sm[2];
+                break;
+            }
+        }
+        if (std::regex_search(line, pat_0) and std::regex_search(line, pat_1) and
+            not std::regex_search(line, pat_2)) {
+            if (std::regex_match(line, sm, reBetween)) {
+                ret = sm[3];
+                break;
+            }
+        }
+    }
+    return ret;
+}
+
 std::vector<std::string> getLines(const std::vector<std::string>& vec, const std::string& str,
                                   const std::vector<std::string>& noMatches) {
     std::vector<std::string> ret;
@@ -274,10 +311,6 @@ std::vector<std::string> getLines(const std::vector<std::string>& vec, const std
 
     return ret;
 }
-
-const std::regex reAt(R"(\w+ is at (\d+),(\d+))");
-const std::regex reFrom(R"((\w+) is ([-+])(\d+),([-+])(\d+) from (\w+))");
-const std::regex reBetween(R"((\w+) is between (\w+) and (\w+))");
 std::map<std::string, Location> mem;
 
 Location solver(const std::vector<std::string>& vec, const std::string str,
@@ -353,6 +386,21 @@ Location solver(const std::vector<std::string>& vec, const std::string str,
                         mem[str] = {coordX, coordY};
                         return {coordX, coordY};
                     }
+                } else {
+                    const std::string similar = findSimilar(vec, str0, str1, str2);
+                    if (not similar.empty()) {
+                        std::cout << std::format("Similar0: {} found for: {}", similar, str0)
+                                  << std::endl;
+                        auto noMatches1 = noMatches;
+                        noMatches1.push_back(str0);
+                        noMatches1.push_back(str1);
+                        noMatches1.push_back(str2);
+                        const auto [coordx, coordy] = solver(vec, similar, noMatches1);
+                        if (coordx != 0 and coordy != 0) {
+                            mem[similar] = {coordx, coordy};
+                            return {coordx, coordy};
+                        }
+                    }
                 }
             }
             if (str1 == str) {
@@ -370,6 +418,22 @@ Location solver(const std::vector<std::string>& vec, const std::string str,
                     if (coordX != 0 and coordY != 0) {
                         mem[str] = {coordX, coordY};
                         return {coordX, coordY};
+                    }
+
+                } else {
+                    const std::string similar = findSimilar(vec, str0, str1, str2);
+                    if (not similar.empty()) {
+                        std::cout << std::format("Similar1: {} found for: {}", similar, str1)
+                                  << std::endl;
+                        auto noMatches1 = noMatches;
+                        noMatches1.push_back(str0);
+                        noMatches1.push_back(str1);
+                        noMatches1.push_back(str2);
+                        const auto [coordx, coordy] = solver(vec, similar, noMatches1);
+                        if (coordx != 0 and coordy != 0) {
+                            mem[similar] = {coordx, coordy};
+                            return {coordx, coordy};
+                        }
                     }
                 }
             }
@@ -389,11 +453,27 @@ Location solver(const std::vector<std::string>& vec, const std::string str,
                         mem[str] = {coordX, coordY};
                         return {coordX, coordY};
                     }
+                } else {
+                    const std::string similar = findSimilar(vec, str0, str1, str2);
+                    if (not similar.empty()) {
+                        std::cout << std::format("Similar2: {} found for: {}", similar, str2)
+                                  << std::endl;
+                        auto noMatches1 = noMatches;
+                        noMatches1.push_back(str0);
+                        noMatches1.push_back(str1);
+                        noMatches1.push_back(str2);
+                        const auto [coordx, coordy] = solver(vec, similar, noMatches1);
+                        if (coordx != 0 and coordy != 0) {
+                            mem[similar] = {coordx, coordy};
+                            return {coordx, coordy};
+                        }
+                    }
                 }
             }
         }
     }
 
+    std::cout << "No matches found for: " << str << std::endl;
     return {0, 0};
 }
 
@@ -410,8 +490,8 @@ int main(int argc, char* argv[]) {
     // const auto coords = solver(vec, "RP", {});
     // std::cout << std::format("--- solver RP: ({}, {})", coords.first, coords.second) <<
     // std::endl;
-    const auto coords = solver(vec, "X", {});
-    std::cout << std::format("--- solver X: ({}, {})", coords.first, coords.second) << std::endl;
+    // const auto coords = solver(vec, "X", {});
+    // std::cout << std::format("--- solver X: ({}, {})", coords.first, coords.second) << std::endl;
     // const auto coords2 = solver(vec, "NSFD"); std::cout << std::format("--- solver
     //  NSFD: ({}, {})", coords2.first, coords2.second)
     //            << std::endl;
@@ -423,6 +503,9 @@ int main(int argc, char* argv[]) {
     // makeBetweens();
     // const auto coords = getCoordinates2("SHOVEL");
     // const auto coords = getCoordinates2("X");
-    // std::cout << std::format("Solution is {},{}", coords.first, coords.second) << std::endl;
+    const auto coords = solver(vec, "X", {});
+    std::cout << std::format("Solution is {},{}", coords.first, coords.second) << std::endl;
     return EXIT_SUCCESS;
 }
+
+// 1739,1510  // Not right anwer
