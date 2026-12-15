@@ -312,7 +312,8 @@ std::vector<std::string> getLines(const std::vector<std::string>& vec, const std
                                   const std::vector<std::string>& noMatches) {
     std::vector<std::string> ret;
 
-    for (const auto& line : vec) {
+    std::cout << std::format("---- Operation lines start ({}) ---- ", str) << std::endl;
+    for (size_t i{}; const auto& line : vec) {
         // if (line.find(str) != std::string::npos) {
         const std::string pat = "\\b" + str + "\\b";
         if (std::regex_search(line, std::regex(pat))) {
@@ -325,11 +326,12 @@ std::vector<std::string> getLines(const std::vector<std::string>& vec, const std
                 }
             }
             if (isAllowed) {
-                std::cout << line << std::endl;
+                std::cout << std::to_string(++i) << ". " << line << std::endl;
                 ret.push_back(line);
             }
         }
     }
+    std::cout << std::format("---- Operation lines end ---- ") << std::endl;
 
     return ret;
 }
@@ -345,7 +347,8 @@ Location solver(const std::vector<std::string>& vec, const std::string str,
     for (auto& noM : noMatches) {
         noMatch += noM + ":";
     }
-    std::cout << std::format("---- Searching: {}, noMatches: {}", str, noMatch) << std::endl;
+    std::cout << std::format("---- Searching: {}, mem: {}, noMatches: {}", str, mem.size(), noMatch)
+              << std::endl;
 
     if (mem.contains(str)) {
         std::cout << std::format("Line: {}, {} -> ({},{})", __LINE__, str, mem.at(str).first,
@@ -354,8 +357,8 @@ Location solver(const std::vector<std::string>& vec, const std::string str,
         return mem.at(str);
     }
     if (not visited.insert(str).second) {
-        std::cout << "Re-trying to find: " << str << std::endl;
-        return {INT64_MAX, INT64_MAX};
+        // std::cout << "Re-trying to find: " << str << std::endl;
+        //  return {INT64_MAX, INT64_MAX};
     }
 
     const std::vector<std::string> lines = getLines(vec, str, noMatches);
@@ -384,6 +387,7 @@ Location solver(const std::vector<std::string>& vec, const std::string str,
                                              res.second)
                               << std::endl;
                     mem[str0] = res;
+                    mem[str1] = loc;
                     return res;
                 }
             }
@@ -400,6 +404,7 @@ Location solver(const std::vector<std::string>& vec, const std::string str,
                     std::cout << std::format("Line: {}, {} -> ({},{})", __LINE__, str, res.first,
                                              res.second)
                               << std::endl;
+                    mem[str0] = loc;
                     mem[str1] = res;
                     return res;
                 }
@@ -420,7 +425,7 @@ Location solver(const std::vector<std::string>& vec, const std::string str,
                 const auto loc2 = solver(vec, str2, noMatches2);
                 if (isValid(loc1) and isValid(loc2)) {
                     const auto res = getBetween(loc1, loc2);
-                    if (res.first != 0 and res.second != 0) {
+                    if (isValid(res)) {
                         std::cout << std::format("Line: {}, {} -> ({},{})", __LINE__, str,
                                                  res.first, res.second)
                                   << std::endl;
@@ -442,6 +447,7 @@ Location solver(const std::vector<std::string>& vec, const std::string str,
                                                      res.first, res.second)
                                       << std::endl;
                             mem[similar] = res;
+                            mem[str] = res;
                             return res;
                         }
                     }
@@ -481,6 +487,7 @@ Location solver(const std::vector<std::string>& vec, const std::string str,
                                                      res.first, res.second)
                                       << std::endl;
                             mem[similar] = res;
+                            mem[str] = res;
                             return res;
                         }
                     }
@@ -519,6 +526,7 @@ Location solver(const std::vector<std::string>& vec, const std::string str,
                                                      res.first, res.second)
                                       << std::endl;
                             mem[similar] = res;
+                            mem[str] = res;
                             return res;
                         }
                     }
