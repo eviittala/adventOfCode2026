@@ -337,6 +337,7 @@ std::vector<std::string> getLines(const std::vector<std::string>& vec, const std
 bool isValid(const Location& loc) { return loc.first != INT64_MAX and loc.second != INT64_MAX; }
 
 std::map<std::string, Location> mem;
+std::set<std::string> visited;
 
 Location solver(const std::vector<std::string>& vec, const std::string str,
                 std::vector<std::string> noMatches) {
@@ -351,6 +352,10 @@ Location solver(const std::vector<std::string>& vec, const std::string str,
                                  mem.at(str).second)
                   << std::endl;
         return mem.at(str);
+    }
+    if (not visited.insert(str).second) {
+        std::cout << "Re-trying to find: " << str << std::endl;
+        return {INT64_MAX, INT64_MAX};
     }
 
     const std::vector<std::string> lines = getLines(vec, str, noMatches);
