@@ -228,27 +228,6 @@ std::pair<uint64_t, uint64_t> getCoordinates2(const std::string& idToFind) {
     return answers.at(idToFind);
 }
 
-void makeBetweens() {
-    // std::map<std::string, std::string> map_t;
-    // const std::regex re0(R"(is at (\d+),(\d+))");
-    // const std::regex re1(R"(is ([-+])(\d+),([-+])(\d+) from (\w+))");
-    // const std::regex re2(R"(is between (\w+) and (\w+))");
-    // std::unordered_map<std::string, std::pair<uint64_t, uint64_t>> answers;
-    // std::map<std::ng, std::pair<std::string, std::string>> betweens;
-    std::smatch sm;
-    for (const auto& [str0, str1] : map_t) {
-        std::istringstream is(str1);
-        for (std::string line; std::getline(is, line, ':');) {
-            if (std::regex_match(line, sm, re2)) {
-                const std::string s0 = str0;
-                const std::string s1 = sm[1];
-                const std::string s2 = sm[2];
-                betweens.push_back({s0, s1, s2});
-            }
-        }
-    }
-}
-
 const std::regex reAt(R"(\w+ is at (\d+),(\d+))");
 const std::regex reFrom(R"((\w+) is ([-+])(\d+),([-+])(\d+) from (\w+))");
 const std::regex reBetween(R"((\w+) is between (\w+) and (\w+))");
@@ -308,6 +287,13 @@ std::string findSimilar2(const std::vector<std::string>& vec, const std::string&
     return {};
 }
 
+Location addTo(const Location& from, const Location& delta) {
+    Location res;
+    res.first = from.first + delta.first;
+    res.second = from.first + delta.first;
+    return res;
+}
+
 std::vector<std::string> getLines(const std::vector<std::string>& vec, const std::string& str,
                                   const std::vector<std::string>& noMatches) {
     std::vector<std::string> ret;
@@ -339,10 +325,9 @@ std::vector<std::string> getLines(const std::vector<std::string>& vec, const std
 bool isValid(const Location& loc) { return loc.first != INT64_MAX and loc.second != INT64_MAX; }
 
 std::map<std::string, Location> mem;
-std::set<std::string> visited;
 
 void printMem() {
-    std::cout << std::format("---- mem start ---- ") << std::endl;
+    std::cout << std::format("---- mem start ({}) ---- ", mem.size()) << std::endl;
     for (const auto& [str, loc] : mem) {
         std::cout << std::format("{} -> ({},{})", str, loc.first, loc.second) << std::endl;
     }
@@ -351,6 +336,7 @@ void printMem() {
 
 Location solver(const std::vector<std::string>& vec, const std::string str,
                 std::vector<std::string> noMatches) {
+    std::smatch sm;
     std::string noMatch;
     for (auto& noM : noMatches) {
         noMatch += noM + ":";
@@ -364,15 +350,8 @@ Location solver(const std::vector<std::string>& vec, const std::string str,
                   << std::endl;
         return mem.at(str);
     }
-    if (not visited.insert(str).second) {
-        // std::cout << "Re-trying to find: " << str << std::endl;
-        //  return {INT64_MAX, INT64_MAX};
-    }
 
-    const std::vector<std::string> lines = getLines(vec, str, noMatches);
-    std::smatch sm;
-
-    for (const auto& line : lines) {
+    for (const auto& line : getLines(vec, str, noMatches)) {
         if (std::regex_match(line, sm, reAt)) {
             const auto res = std::make_pair<int, int>(std::stoi(sm[1]), std::stoi(sm[2]));
             mem[str] = res;
@@ -390,7 +369,8 @@ Location solver(const std::vector<std::string>& vec, const std::string str,
                     const int delta_x = sign_0 == '-' ? -std::stoi(sm[3]) : std::stoi(sm[3]);
                     const char sign_1 = sm[4].str().at(0);
                     const int delta_y = sign_1 == '-' ? -std::stoi(sm[5]) : std::stoi(sm[5]);
-                    const Location res{loc.first + delta_x, loc.second + delta_y};
+                    // const Location res{loc.first + delta_x, loc.second + delta_y};
+                    const Location res = addTo(loc, {delta_x, delta_y});
                     std::cout << std::format("Line: {}, {} -> ({},{})", __LINE__, str, res.first,
                                              res.second)
                               << std::endl;
@@ -408,7 +388,7 @@ Location solver(const std::vector<std::string>& vec, const std::string str,
                     const int delta_x = sign_0 == '-' ? std::stoi(sm[3]) : -std::stoi(sm[3]);
                     const char sign_1 = sm[4].str().at(0);
                     const int delta_y = sign_1 == '-' ? std::stoi(sm[5]) : -std::stoi(sm[5]);
-                    const Location res{loc.first + delta_x, loc.second + delta_y};
+                    const Location res = addTo(loc, {delta_x, delta_y});
                     std::cout << std::format("Line: {}, {} -> ({},{})", __LINE__, str, res.first,
                                              res.second)
                               << std::endl;
@@ -570,12 +550,44 @@ int main(int argc, char* argv[]) {
 
     // std::cout << input;
     // map_t = makeMap(input);
-    // makeBetweens();
     // const auto coords = getCoordinates2("SHOVEL");
     // const auto coords = getCoordinates2("X");
-    const auto res = solver(vec, "X", {});
-    printMem();
-    std::cout << std::format("Solution is {},{}", res.first, res.second) << std::endl;
+    // const auto res = solver(vec, "X", {});
+    // if (not isValid(res)) {
+    //    const auto res2 = solver(vec, "X", {});
+    //    std::cout << std::format("Solution2 is {},{}", res2.first, res2.second) << std::endl;
+    //}
+    // printMem();
+    // std::cout << std::format("Solution is {},{}", res.first, res.second) << std::endl;
+    //
+    // KQ -> (13846,12017)
+    // PK -> (14018,11685)
+    // BHC -> (13674,12349)
+    /*
+KQ is between PK and BHC
+PK is -172,+332 from BJMQ
+WMRKH is between BJMQ and JFQFW
+JFQFW is +172,-332 from BHC
+
+
+KQ -> (13846,12017)
+PK -> (14018,11685)
+BHC -> (13674,12349)
+*/
+
+    constexpr auto nbrOfLoops{3};
+    mem["PK"] = {14018, 11685};
+    mem["BHC"] = {13674, 12349};
+    for (size_t i{}; i < nbrOfLoops; ++i) {
+        if (const auto res = solver(vec, "X", {}); isValid(res)) {
+            std::cout << std::format("Solution is {},{}", res.first, res.second) << std::endl;
+            break;
+        }
+        if ((i + 1) == nbrOfLoops) {
+            // Last was 304
+            printMem();
+        }
+    }
     return EXIT_SUCCESS;
 }
 
