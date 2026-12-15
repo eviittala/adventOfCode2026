@@ -341,6 +341,14 @@ bool isValid(const Location& loc) { return loc.first != INT64_MAX and loc.second
 std::map<std::string, Location> mem;
 std::set<std::string> visited;
 
+void printMem() {
+    std::cout << std::format("---- mem start ---- ") << std::endl;
+    for (const auto& [str, loc] : mem) {
+        std::cout << std::format("{} -> ({},{})", str, loc.first, loc.second) << std::endl;
+    }
+    std::cout << std::format("---- mem end ---- ") << std::endl;
+}
+
 Location solver(const std::vector<std::string>& vec, const std::string str,
                 std::vector<std::string> noMatches) {
     std::string noMatch;
@@ -565,8 +573,9 @@ int main(int argc, char* argv[]) {
     // makeBetweens();
     // const auto coords = getCoordinates2("SHOVEL");
     // const auto coords = getCoordinates2("X");
-    const auto coords = solver(vec, "X", {});
-    std::cout << std::format("Solution is {},{}", coords.first, coords.second) << std::endl;
+    const auto res = solver(vec, "X", {});
+    printMem();
+    std::cout << std::format("Solution is {},{}", res.first, res.second) << std::endl;
     return EXIT_SUCCESS;
 }
 
