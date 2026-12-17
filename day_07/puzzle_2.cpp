@@ -425,8 +425,11 @@ Location solver(const std::vector<std::string>& vec, const std::string str,
     }
 
     std::cout << "------ No matches found for: " << str << std::endl;
-    for (size_t i{}; i < lines.size(); ++i) {
-        std::cout << i + 1 << ". " << lines.at(i) << std::endl;
+    const std::string reItem = "\\b" + str + "\\b";
+    for (size_t i{}; const auto& item : vec) {
+        if (std::regex_search(item, std::regex(reItem))) {
+            std::cout << ++i << ". " << item << std::endl;
+        }
     }
     std::cout << "--------------------" << std::endl;
     return {INT64_MAX, INT64_MAX};
