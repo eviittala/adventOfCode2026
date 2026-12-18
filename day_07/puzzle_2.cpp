@@ -229,6 +229,47 @@ bool sortFunction(const std::string& str0, const std::string& str1) {
     return true;
 }
 
+void printNoMatchesFound(const std::vector<std::string>& vec, const std::string& str) {
+
+    // const std::regex reAt(R"(\w+ is at (\d+),(\d+))");
+    // const std::regex reFrom(R"((\w+) is ([-+])(\d+),([-+])(\d+) from (\w+))");
+    // const std::regex reBetween(R"((\w+) is between (\w+) and (\w+))");
+
+    std::set<std::string> strs;
+    std::smatch sm;
+    const std::string reItem = "\\b" + str + "\\b";
+    for (const auto& item : vec) {
+        if (std::regex_search(item, std::regex(reItem))) {
+            if (std::regex_match(item, sm, reFrom)) {
+                strs.insert("\\b" + sm[1].str() + "\\b");
+                strs.insert("\\b" + sm[6].str() + "\\b");
+            }
+            if (std::regex_match(item, sm, reBetween)) {
+                strs.insert("\\b" + sm[1].str() + "\\b");
+                strs.insert("\\b" + sm[2].str() + "\\b");
+                strs.insert("\\b" + sm[3].str() + "\\b");
+            }
+        }
+    }
+    for (const auto& re : strs) {
+        const std::string str_t = re.substr(2, re.size() - 4);
+        std::cout << str_t << " -> (";
+        if (mem.contains(str_t)) {
+            std::cout << std::to_string(mem.at(str_t).first) << ","
+                      << std::to_string(mem.at(str_t).second);
+        }
+        std::cout << ")" << std::endl;
+    }
+    for (size_t i{}; const auto& item : vec) {
+        for (const auto& re : strs) {
+            if (std::regex_search(item, std::regex(re))) {
+                std::cout << ++i << ". " << item << std::endl;
+                break;
+            }
+        }
+    }
+}
+
 Location solver(const std::vector<std::string>& vec, const std::string str,
                 std::vector<std::string> noMatches) {
     std::smatch sm;
@@ -425,13 +466,8 @@ Location solver(const std::vector<std::string>& vec, const std::string str,
     }
 
     std::cout << "------ No matches found for: " << str << std::endl;
-    const std::string reItem = "\\b" + str + "\\b";
-    for (size_t i{}; const auto& item : vec) {
-        if (std::regex_search(item, std::regex(reItem))) {
-            std::cout << ++i << ". " << item << std::endl;
-        }
-    }
-    std::cout << "--------------------" << std::endl;
+    printNoMatchesFound(vec, str);
+    std::cout << "-----------------------------" << std::endl;
     return {INT64_MAX, INT64_MAX};
 }
 
