@@ -49,6 +49,13 @@ Location getBetweenVal(const Location vals_0, const Location vals_1) {
     return {between_x, between_y};
 }
 
+Location getBetweenWithOffsets(const Location loc0, const Location offset0,
+                               const Location offset1) {
+    const Location diff = {(offset0.first + offset1.first) / 2,
+                           (offset0.second + offset1.second) / 2};
+    return {loc0.first + diff.first, loc0.second + diff.second};
+}
+
 std::map<std::string, std::string> map_t;
 const std::regex re0(R"(is at (\d+),(\d+))");
 const std::regex re1(R"(is ([-+])(\d+),([-+])(\d+) from (\w+))");
@@ -61,6 +68,14 @@ const std::regex reAt(R"(\w+ is at (\d+),(\d+))");
 const std::regex reFrom(R"((\w+) is ([-+])(\d+),([-+])(\d+) from (\w+))");
 const std::regex reBetween(R"((\w+) is between (\w+) and (\w+))");
 
+// Location findOffset
+//
+// Location getBetween0WithNames(const std::vector<std::string>& vec, const std::string& name1,
+// const std::string& name2)
+//{
+//
+// }
+//
 std::string findSimilar0(const std::vector<std::string>& vec, const std::string& str_0,
                          const std::string& str_1, const std::string& str_2) {
     std::smatch sm;
@@ -132,6 +147,25 @@ Location getDiff(const std::string& str) {
 
     std::cout << "Error in getDiff" << std::endl;
     return {};
+}
+// const auto offset0 = getOffset(allMatches, str1, str1_t);
+Location getOffset(const std::vector<std::string>& matches, const std::string& str0,
+                   const std::string& str1) {
+    std::smatch sm;
+
+    for (const auto& match : matches) {
+        if (std::regex_match(match, sm, reFrom)) {
+            std::cout << std::format("getOffset: {}, {}, {}", match, str0, str1) << std::endl;
+            if (sm[1] == str0 and sm[6] == str1) {
+                return getDiff(match);
+            } else if (sm[1] == str1 and sm[6] == str0) {
+                const auto diff = getDiff(match);
+                return {-diff.first, -diff.second};
+            }
+        }
+    }
+
+    return {INT64_MAX, INT64_MAX};
 }
 
 Location getDiff(const std::vector<std::string>& vec, const std::string start,
@@ -227,6 +261,51 @@ bool sortFunction(const std::string& str0, const std::string& str1) {
         return false;
     }
     return true;
+}
+
+std::vector<std::string> getAllMatches(const std::vector<std::string>& vec, const std::string& str0,
+                                       const std::string& str1) {
+
+    // const std::regex reAt(R"(\w+ is at (\d+),(\d+))");
+    // const std::regex reFrom(R"((\w+) is ([-+])(\d+),([-+])(\d+) from (\w+))");
+    // const std::regex reBetween(R"((\w+) is between (\w+) and (\w+))");
+    std::vector<std::string> ret;
+    std::set<std::string> strs;
+    std::smatch sm;
+    const std::string reItem0 = "\\b" + str0 + "\\b";
+    const std::string reItem1 = "\\b" + str1 + "\\b";
+    for (const auto& item : vec) {
+        if (std::regex_search(item, std::regex(reItem0)) or
+            std::regex_search(item, std::regex(reItem1))) {
+            if (std::regex_match(item, sm, reFrom)) {
+                strs.insert("\\b" + sm[1].str() + "\\b");
+                strs.insert("\\b" + sm[6].str() + "\\b");
+            }
+            if (std::regex_match(item, sm, reBetween)) {
+                strs.insert("\\b" + sm[1].str() + "\\b");
+                strs.insert("\\b" + sm[2].str() + "\\b");
+                strs.insert("\\b" + sm[3].str() + "\\b");
+            }
+        }
+    }
+    // for (const auto& re : strs) {
+    //     const std::string str_t = re.substr(2, re.size() - 4);
+    //     std::cout << str_t << " -> (";
+    //     if (mem.contains(str_t)) {
+    //         std::cout << std::to_string(mem.at(str_t).first) << ","
+    //                   << std::to_string(mem.at(str_t).second);
+    //     }
+    //     std::cout << ")" << std::endl;
+    // }
+    for (const auto& item : vec) {
+        for (const auto& re : strs) {
+            if (std::regex_search(item, std::regex(re))) {
+                ret.push_back(item);
+                break;
+            }
+        }
+    }
+    return ret;
 }
 
 void printNoMatchesFound(const std::vector<std::string>& vec, const std::string& str) {
@@ -349,6 +428,37 @@ Location solver(const std::vector<std::string>& vec, const std::string str,
                                                  res.first, res.second)
                                   << std::endl;
                         mem[str] = res;
+                        const auto allMatches = getAllMatches(vec, str1, str2);
+                        for (const auto& line_t : allMatches) {
+                            std::cout << "Populating: " << line_t << std::endl;
+                            if (std::regex_match(line_t, sm, reBetween)) {
+                                const std::string str0_t = sm[1];
+                                const std::string str1_t = sm[2];
+                                const std::string str2_t = sm[3];
+                                // std::cout << std::format("Populating2: {} {} {} {} {} {} ", str0,
+                                //                          str0_t, str1, str1_t, str2, str2_t)
+                                //           << std::endl;
+                                if (mem.contains(str0) and str1_t != str1 and str2_t != str2) {
+                                    const auto offset0 = getOffset(allMatches, str1, str1_t);
+                                    const auto offset1 = getOffset(allMatches, str2, str2_t);
+                                    std::cout << std::format("Offset0 {},{}, offset1 {},{}",
+                                                             offset0.first, offset0.second,
+                                                             offset1.first, offset1.second)
+                                              << std::endl;
+                                    if (isValid(offset0) and isValid(offset1)) {
+                                        const auto res2 =
+                                            getBetweenWithOffsets(mem[str0], offset0, offset1);
+                                        std::cout
+                                            << std::format("Line: {}, {} -> ({},{})", __LINE__,
+                                                           str0_t, res2.first, res2.second)
+                                            << std::endl;
+                                        mem[str0_t] = res2;
+                                        // return res;
+                                    }
+                                }
+                            }
+                        }
+
                         return res;
                     }
                 } else {
@@ -526,6 +636,20 @@ void test() {
         assert(-48 == -res.first);
         assert(125 == -res.second);
     }
+    {
+        const Location a{10, 10};
+        const Location diff0{5, -5};
+        const Location diff1{5, -5};
+        const Location res = getBetweenWithOffsets(a, diff0, diff1);
+        assert(15 == res.first);
+        assert(5 == res.second);
+
+        const Location diff2{30, 7};
+        const Location diff3{10, 13};
+        const Location res2 = getBetweenWithOffsets(a, diff2, diff3);
+        assert(30 == res2.first);
+        assert(20 == res2.second);
+    }
 }
 
 int main(int argc, char* argv[]) {
@@ -549,6 +673,7 @@ BHC -> (13674,12349)
     constexpr auto nbrOfLoops{1};
     // mem["PK"] = {14018, 11685};
     // mem["BHC"] = {13674, 12349};
+    // mem["RMNMPC"] = {12819, 11606};
     for (size_t i{}; i < nbrOfLoops; ++i) {
         if (const auto res = solver(vec, "X", {}); isValid(res)) {
             std::cout << std::format("Solution is {},{}", res.first, res.second) << std::endl;
@@ -566,3 +691,20 @@ BHC -> (13674,12349)
 // -19,129
 // 13618,13618 // Not right
 // 13618,11849 // Not Right
+/*
+QDPKP -> (12892,11372)
+RWDT -> ()
+WQNRM -> ()
+WQ -> ()
+1. QDPKP is between BNM and BH
+2. WQ is +73,-234 from BDPQ
+3. RMNMPC is between RWDT and BDPQ
+4. QDPKP is between WQNRM and WQ
+
+QDPKP is between WQNRM and WQ
+RMNMPC is between RWDT and BDPQ
+RWDT is -73,+234 from WQNRM
+  BDPQ -> (-73,234)
+  RMNPC = (12819, 11606)
+
+*/
