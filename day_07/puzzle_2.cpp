@@ -113,6 +113,8 @@ Location calculateDiff(const std::string& start, const std::string& end) {
     std::set<std::string> visited;
     visited.insert(next);
 
+    // TODO Eero: Implement a path finder
+
     while (keepgoing) {
         keepgoing = false;
         for (const auto& [to, from, diff] : from) {
@@ -172,7 +174,9 @@ Location solver(const std::string str, const std::map<std::string, bool> noMatch
         }
     }
 
-    for (const auto& [str0, str1, str2] : getBetweens(str)) {
+    for (const auto& [str0, subvec] : between) {
+        const std::string& str1 = subvec.at(0);
+        const std::string& str2 = subvec.at(1);
         if (str0 == str and not noMatches.contains(str)) {
             // TODO Eero: is this needed?
             auto noMatches_t = noMatches;
@@ -211,6 +215,9 @@ Location solver(const std::string str, const std::map<std::string, bool> noMatch
                     }
                 }
             }
+        }
+        if ((str1 == str or str2 == str) and not noMatches.contains(str)) {
+            std::cout << std::format("TODO Eero: implement str: {}", str) << std::endl;
         }
     }
 
