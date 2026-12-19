@@ -158,7 +158,7 @@ Location solver(const std::string str, const std::map<std::string, bool> noMatch
         return mem.at(str);
     }
 
-    std::cout << std::format("Searching: {}", str) << std::endl;
+    std::cout << std::format("Searching: {} mem size: {}", str, mem.size()) << std::endl;
 
     for (const auto& [to, from, diff] : from) {
         if (to == str and not noMatches.contains(to) and not noMatches.contains(from)) {
