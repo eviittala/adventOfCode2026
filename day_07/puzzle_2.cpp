@@ -5,7 +5,6 @@
 #include <regex>
 #include <set>
 #include <string>
-#include <unordered_map>
 
 constexpr char input_file[] = "input.txt";
 
@@ -29,13 +28,30 @@ std::vector<std::string> makeVec(const std::string& str) {
     return ret;
 }
 
-using Location = std::pair<int64_t, int64_t>;
+struct Location {
+    int64_t x{INT64_MAX};
+    int64_t y{INT64_MAX};
+
+    Location add(const Location& other) const {
+        Location res{this->x + other.x, this->y + other.y};
+        return res;
+    }
+    Location divide(const int64_t divider) const {
+        Location res{this->x / divider, this->y / divider};
+        return res;
+    }
+
+    std::string toStr() const {
+        const std::string ret = "(" + std::to_string(x) + "," + std::to_string(y) + ")";
+        return ret;
+    }
+};
 
 Location getBetween(const Location vals_0, const Location vals_1) {
     const auto [x_0, y_0] = vals_0;
     const auto [x_1, y_1] = vals_1;
-    const uint64_t between_x = std::min(x_0, x_1) + std::abs((int)x_0 - (int)x_1) / 2;
-    const uint64_t between_y = std::min(y_0, y_1) + std::abs((int)y_0 - (int)y_1) / 2;
+    const int64_t between_x = std::min(x_0, x_1) + std::abs((int)x_0 - (int)x_1) / 2;
+    const int64_t between_y = std::min(y_0, y_1) + std::abs((int)y_0 - (int)y_1) / 2;
     return {between_x, between_y};
 }
 
@@ -51,91 +67,15 @@ Location getBetweenVal(const Location vals_0, const Location vals_1) {
 
 Location getBetweenWithOffsets(const Location loc0, const Location offset0,
                                const Location offset1) {
-    const Location diff = {(offset0.first + offset1.first) / 2,
-                           (offset0.second + offset1.second) / 2};
-    return {loc0.first + diff.first, loc0.second + diff.second};
+    const Location diff = {(offset0.x + offset1.x) / 2, (offset0.y + offset1.y) / 2};
+    return {loc0.x + diff.x, loc0.y + diff.y};
 }
 
-std::map<std::string, std::string> map_t;
-const std::regex re0(R"(is at (\d+),(\d+))");
-const std::regex re1(R"(is ([-+])(\d+),([-+])(\d+) from (\w+))");
-const std::regex re2(R"(is between (\w+) and (\w+))");
-std::unordered_map<std::string, std::pair<uint64_t, uint64_t>> answers;
-std::vector<std::vector<std::string>> betweens;
-std::vector<std::vector<std::string>> offsets;
-
-const std::regex reAt(R"(\w+ is at (\d+),(\d+))");
+const std::regex reAt(R"((\w+) is at (\d+),(\d+))");
 const std::regex reFrom(R"((\w+) is ([-+])(\d+),([-+])(\d+) from (\w+))");
 const std::regex reBetween(R"((\w+) is between (\w+) and (\w+))");
 
-// Location findOffset
-//
-// Location getBetween0WithNames(const std::vector<std::string>& vec, const std::string& name1,
-// const std::string& name2)
-//{
-//
-// }
-//
-std::string findSimilar0(const std::vector<std::string>& vec, const std::string& str_0,
-                         const std::string& str_1, const std::string& str_2) {
-    std::smatch sm;
-
-    for (const auto& line : vec) {
-        if (std::regex_match(line, sm, reBetween)) {
-            if (sm[1] != str_0 and
-                ((sm[2] == str_1 and sm[3] == str_2) or (sm[2] == str_2 and sm[3] == str_1))) {
-                return sm[1];
-            }
-        }
-    }
-
-    return {};
-}
-
-std::string findSimilar1(const std::vector<std::string>& vec, const std::string& str_0,
-                         const std::string& str_1, const std::string& str_2) {
-    std::smatch sm;
-
-    for (const auto& line : vec) {
-        if (std::regex_match(line, sm, reBetween)) {
-            if (sm[1] == str_0 and sm[2] != str_1 and sm[3] == str_2) {
-                return sm[2];
-            }
-            if (sm[1] == str_0 and sm[2] == str_2 and sm[3] != str_1) {
-                return sm[3];
-            }
-        }
-    }
-
-    return {};
-}
-
-std::string findSimilar2(const std::vector<std::string>& vec, const std::string& str_0,
-                         const std::string& str_1, const std::string& str_2) {
-    std::smatch sm;
-
-    for (const auto& line : vec) {
-        if (std::regex_match(line, sm, reBetween)) {
-            if (sm[1] == str_0 and sm[2] == str_1 and sm[3] != str_2) {
-                return sm[3];
-            }
-            if (sm[1] == str_0 and sm[2] != str_2 and sm[3] == str_1) {
-                return sm[2];
-            }
-        }
-    }
-
-    return {};
-}
-
-bool isValid(const Location& loc) { return loc.first != INT64_MAX and loc.second != INT64_MAX; }
-
-Location addTo(const Location& from, const Location& delta) {
-    Location res;
-    res.first = from.first + delta.first;
-    res.second = from.second + delta.second;
-    return res;
-}
+bool isValid(const Location& loc) { return loc.x != INT64_MAX and loc.y != INT64_MAX; }
 
 Location getDiff(const std::string& str) {
     std::smatch sm;
@@ -148,426 +88,125 @@ Location getDiff(const std::string& str) {
     std::cout << "Error in getDiff" << std::endl;
     return {};
 }
-// const auto offset0 = getOffset(allMatches, str1, str1_t);
-Location getOffset(const std::vector<std::string>& matches, const std::string& str0,
-                   const std::string& str1) {
-    std::smatch sm;
 
-    for (const auto& match : matches) {
-        if (std::regex_match(match, sm, reFrom)) {
-            std::cout << std::format("getOffset: {}, {}, {}", match, str0, str1) << std::endl;
-            if (sm[1] == str0 and sm[6] == str1) {
-                return getDiff(match);
-            } else if (sm[1] == str1 and sm[6] == str0) {
-                const auto diff = getDiff(match);
-                return {-diff.first, -diff.second};
-            }
-        }
-    }
-
-    return {INT64_MAX, INT64_MAX};
-}
-
-Location getDiff(const std::vector<std::string>& vec, const std::string start,
-                 const std::string& end, const Location diff = {INT64_MAX, INT64_MAX},
-                 std::set<size_t> visited = {}) {
-    std::smatch sm;
-
-    for (const auto& line : vec) {
-        if (size_t i{}; std::regex_match(line, sm, reFrom)) {
-            const std::string str0 = sm[1];
-            const std::string str1 = sm[6];
-            if (str0 == end or str1 == end)
-                return diff;
-
-            if (visited.insert(i++).second) {
-                if (str0 == start) {
-                    const char sign_0 = sm[2].str().at(0);
-                    const int delta_x = sign_0 == '-' ? -std::stoi(sm[3]) : std::stoi(sm[3]);
-                    const char sign_1 = sm[4].str().at(0);
-                    const int delta_y = sign_1 == '-' ? -std::stoi(sm[5]) : std::stoi(sm[5]);
-                    const Location newDiff = addTo(diff, {delta_x, delta_y});
-                    const auto res = getDiff(vec, str1, end, newDiff, visited);
-                    if (isValid(res)) {
-                        return res;
-                    }
-                } else if (str1 == start) {
-                    const char sign_0 = sm[2].str().at(0);
-                    const int delta_x = sign_0 == '-' ? std::stoi(sm[3]) : -std::stoi(sm[3]);
-                    const char sign_1 = sm[4].str().at(0);
-                    const int delta_y = sign_1 == '-' ? std::stoi(sm[5]) : -std::stoi(sm[5]);
-                    const Location newDiff = addTo(diff, {delta_x, delta_y});
-                    const auto res = getDiff(vec, str0, end, newDiff, visited);
-                    if (isValid(res)) {
-                        return res;
-                    }
-                }
-            }
-        }
-    }
-    return {INT64_MAX, INT64_MAX};
-}
-
-std::vector<std::string> getLines(const std::vector<std::string>& vec, const std::string& str,
-                                  const std::vector<std::string>& noMatches) {
+std::vector<std::string> toVector(const std::set<std::string>& set) {
     std::vector<std::string> ret;
 
-    std::cout << std::format("---- Operation lines start ({}) ---- ", str) << std::endl;
-    for (size_t i{}; const auto& line : vec) {
-        // if (line.find(str) != std::string::npos) {
-        const std::string pat = "\\b" + str + "\\b";
-        if (std::regex_search(line, std::regex(pat))) {
-            bool isAllowed = true;
-            for (const auto& noMatch : noMatches) {
-                const std::string noMatchPat = "\\b" + noMatch + "\\b";
-                if (std::regex_search(line, std::regex(noMatchPat))) {
-                    isAllowed = false;
-                    break;
-                }
-            }
-            if (isAllowed) {
-                std::cout << std::to_string(++i) << ". " << line << std::endl;
-                ret.push_back(line);
-            }
-        }
+    for (const auto& s : set) {
+        ret.push_back(s);
     }
-    std::cout << std::format("---- Operation lines end ---- ") << std::endl;
 
     return ret;
 }
 
 std::map<std::string, Location> mem;
+std::vector<std::tuple<std::string, std::string, Location>> from;
+std::vector<std::tuple<std::string, std::vector<std::string>>> between;
+
+Location calculateDiff(const std::string& start, const std::string& end) {
+    if (start == end) {
+        return {0, 0};
+    }
+    Location ret{0, 0};
+    std::string next = start;
+    bool keepgoing = true;
+    std::set<std::string> visited;
+    visited.insert(next);
+
+    while (keepgoing) {
+        keepgoing = false;
+        for (const auto& [to, from, diff] : from) {
+            if (to == next and visited.insert(from).second) {
+                // std::cout << std::format("{} -> {} Adding to diff: {}", next, from, diff.toStr())
+                //           << std::endl;
+                ret = ret.add(diff);
+                next = from;
+                if (next == end)
+                    return ret;
+                keepgoing = true;
+            }
+        }
+    }
+
+    return {INT64_MAX, INT64_MAX};
+}
+
+std::vector<std::tuple<std::string, std::string, std::string>> getBetweens(const std::string& str) {
+    std::vector<std::tuple<std::string, std::string, std::string>> ret;
+
+    for (const auto& [str0, subvec] : between) {
+        if (str0 == str) {
+            ret.push_back({str0, subvec.at(0), subvec.at(1)});
+        }
+    }
+
+    return ret;
+}
 
 void printMem() {
     std::cout << std::format("---- mem start ({}) ---- ", mem.size()) << std::endl;
     for (const auto& [str, loc] : mem) {
-        std::cout << std::format("{} -> ({},{})", str, loc.first, loc.second) << std::endl;
+        std::cout << std::format("{} -> ({},{})", str, loc.x, loc.y) << std::endl;
     }
     std::cout << std::format("---- mem end ---- ") << std::endl;
 }
 
-bool sortFunction(const std::string& str0, const std::string& str1) {
-    const bool isAt0 = str0.find("at") != std::string::npos;
-    const bool isAt1 = str1.find("at") != std::string::npos;
-    const bool isFrom0 = str0.find("from") != std::string::npos;
-    const bool isFrom1 = str1.find("from") != std::string::npos;
-    if (isAt0) {
-        return true;
-    } else if (isAt1) {
-        return false;
-    } else if (isFrom0) {
-        return true;
-    } else if (isFrom1) {
-        return false;
-    }
-    return true;
-}
-
-std::vector<std::string> getAllMatches(const std::vector<std::string>& vec, const std::string& str0,
-                                       const std::string& str1) {
-
-    // const std::regex reAt(R"(\w+ is at (\d+),(\d+))");
-    // const std::regex reFrom(R"((\w+) is ([-+])(\d+),([-+])(\d+) from (\w+))");
-    // const std::regex reBetween(R"((\w+) is between (\w+) and (\w+))");
-    std::vector<std::string> ret;
-    std::set<std::string> strs;
-    std::smatch sm;
-    const std::string reItem0 = "\\b" + str0 + "\\b";
-    const std::string reItem1 = "\\b" + str1 + "\\b";
-    for (const auto& item : vec) {
-        if (std::regex_search(item, std::regex(reItem0)) or
-            std::regex_search(item, std::regex(reItem1))) {
-            if (std::regex_match(item, sm, reFrom)) {
-                strs.insert("\\b" + sm[1].str() + "\\b");
-                strs.insert("\\b" + sm[6].str() + "\\b");
-            }
-            if (std::regex_match(item, sm, reBetween)) {
-                strs.insert("\\b" + sm[1].str() + "\\b");
-                strs.insert("\\b" + sm[2].str() + "\\b");
-                strs.insert("\\b" + sm[3].str() + "\\b");
-            }
-        }
-    }
-    // for (const auto& re : strs) {
-    //     const std::string str_t = re.substr(2, re.size() - 4);
-    //     std::cout << str_t << " -> (";
-    //     if (mem.contains(str_t)) {
-    //         std::cout << std::to_string(mem.at(str_t).first) << ","
-    //                   << std::to_string(mem.at(str_t).second);
-    //     }
-    //     std::cout << ")" << std::endl;
-    // }
-    for (const auto& item : vec) {
-        for (const auto& re : strs) {
-            if (std::regex_search(item, std::regex(re))) {
-                ret.push_back(item);
-                break;
-            }
-        }
-    }
-    return ret;
-}
-
-void printNoMatchesFound(const std::vector<std::string>& vec, const std::string& str) {
-
-    // const std::regex reAt(R"(\w+ is at (\d+),(\d+))");
-    // const std::regex reFrom(R"((\w+) is ([-+])(\d+),([-+])(\d+) from (\w+))");
-    // const std::regex reBetween(R"((\w+) is between (\w+) and (\w+))");
-
-    std::set<std::string> strs;
-    std::smatch sm;
-    const std::string reItem = "\\b" + str + "\\b";
-    for (const auto& item : vec) {
-        if (std::regex_search(item, std::regex(reItem))) {
-            if (std::regex_match(item, sm, reFrom)) {
-                strs.insert("\\b" + sm[1].str() + "\\b");
-                strs.insert("\\b" + sm[6].str() + "\\b");
-            }
-            if (std::regex_match(item, sm, reBetween)) {
-                strs.insert("\\b" + sm[1].str() + "\\b");
-                strs.insert("\\b" + sm[2].str() + "\\b");
-                strs.insert("\\b" + sm[3].str() + "\\b");
-            }
-        }
-    }
-    for (const auto& re : strs) {
-        const std::string str_t = re.substr(2, re.size() - 4);
-        std::cout << str_t << " -> (";
-        if (mem.contains(str_t)) {
-            std::cout << std::to_string(mem.at(str_t).first) << ","
-                      << std::to_string(mem.at(str_t).second);
-        }
-        std::cout << ")" << std::endl;
-    }
-    for (size_t i{}; const auto& item : vec) {
-        for (const auto& re : strs) {
-            if (std::regex_search(item, std::regex(re))) {
-                std::cout << ++i << ". " << item << std::endl;
-                break;
-            }
-        }
-    }
-}
-
-Location solver(const std::vector<std::string>& vec, const std::string str,
-                std::vector<std::string> noMatches) {
-    std::smatch sm;
-    std::string noMatch;
-    for (auto& noM : noMatches) {
-        noMatch += noM + ":";
-    }
-    std::cout << std::format("---- Searching: {}, mem: {}, noMatches: {}", str, mem.size(), noMatch)
-              << std::endl;
-
+Location solver(const std::string str, const std::map<std::string, bool> noMatches) {
     if (mem.contains(str)) {
-        std::cout << std::format("Line: {}, {} -> ({},{})", __LINE__, str, mem.at(str).first,
-                                 mem.at(str).second)
-                  << std::endl;
         return mem.at(str);
     }
 
-    auto lines = getLines(vec, str, noMatches);
-    std::sort(std::begin(lines), std::end(lines), sortFunction);
+    std::cout << std::format("Searching: {}", str) << std::endl;
 
-    for (const auto& line : lines) {
-        if (std::regex_match(line, sm, reAt)) {
-            const auto res = std::make_pair<int, int>(std::stoi(sm[1]), std::stoi(sm[2]));
-            mem[str] = res;
-            return res;
-        }
-        if (std::regex_match(line, sm, reFrom)) {
-            const std::string str0 = sm[1];
-            const std::string str1 = sm[6];
-            if (str0 == str) {
-                auto noMatches1 = noMatches;
-                noMatches1.push_back(str0);
-                const auto loc = solver(vec, str1, noMatches1);
-                if (isValid(loc)) {
-                    const Location res = addTo(loc, getDiff(sm[0]));
-                    std::cout << std::format("Line: {}, {} -> ({},{})", __LINE__, str, res.first,
-                                             res.second)
-                              << std::endl;
-                    mem[str0] = res;
-                    mem[str1] = loc;
-                    return res;
-                }
-            }
-            if (str1 == str) {
-                auto noMatches1 = noMatches;
-                noMatches1.push_back(str1);
-                const auto loc = solver(vec, str0, noMatches1);
-                if (isValid(loc)) {
-                    const Location diff = getDiff(sm[0]);
-                    const Location res = addTo(loc, {-diff.first, -diff.second});
-                    std::cout << std::format("Line: {}, {} -> ({},{})", __LINE__, str, res.first,
-                                             res.second)
-                              << std::endl;
-                    mem[str0] = loc;
-                    mem[str1] = res;
-                    return res;
-                }
+    for (const auto& [to, from, diff] : from) {
+        if (to == str and not noMatches.contains(to) and not noMatches.contains(from)) {
+            // std::cout << std::format("to: {} str: {}", to, from) << std::endl;
+            auto noMatches_t = noMatches;
+            noMatches_t[str] = true;
+            const auto loc = solver(from, noMatches_t);
+            if (isValid(loc)) {
+                const auto res = loc.add(diff);
+                mem[str] = res;
+                return res;
             }
         }
-        if (std::regex_match(line, sm, reBetween)) {
-            const std::string str0 = sm[1];
-            const std::string str1 = sm[2];
-            const std::string str2 = sm[3];
-            if (str0 == str) {
-                auto noMatches1 = noMatches;
-                auto noMatches2 = noMatches;
-                noMatches1.push_back(str0);
-                noMatches1.push_back(str2);
-                noMatches2.push_back(str0);
-                noMatches2.push_back(str1);
-                const auto loc1 = solver(vec, str1, noMatches1);
-                const auto loc2 = solver(vec, str2, noMatches2);
-                if (isValid(loc1) and isValid(loc2)) {
-                    const auto res = getBetween(loc1, loc2);
-                    if (isValid(res)) {
-                        std::cout << std::format("Line: {}, {} -> ({},{})", __LINE__, str,
-                                                 res.first, res.second)
-                                  << std::endl;
-                        mem[str] = res;
-                        const auto allMatches = getAllMatches(vec, str1, str2);
-                        for (const auto& line_t : allMatches) {
-                            std::cout << "Populating: " << line_t << std::endl;
-                            if (std::regex_match(line_t, sm, reBetween)) {
-                                const std::string str0_t = sm[1];
-                                const std::string str1_t = sm[2];
-                                const std::string str2_t = sm[3];
-                                // std::cout << std::format("Populating2: {} {} {} {} {} {} ", str0,
-                                //                          str0_t, str1, str1_t, str2, str2_t)
-                                //           << std::endl;
-                                if (mem.contains(str0) and str1_t != str1 and str2_t != str2) {
-                                    const auto offset0 = getOffset(allMatches, str1, str1_t);
-                                    const auto offset1 = getOffset(allMatches, str2, str2_t);
-                                    std::cout << std::format("Offset0 {},{}, offset1 {},{}",
-                                                             offset0.first, offset0.second,
-                                                             offset1.first, offset1.second)
-                                              << std::endl;
-                                    if (isValid(offset0) and isValid(offset1)) {
-                                        const auto res2 =
-                                            getBetweenWithOffsets(mem[str0], offset0, offset1);
-                                        std::cout
-                                            << std::format("Line: {}, {} -> ({},{})", __LINE__,
-                                                           str0_t, res2.first, res2.second)
-                                            << std::endl;
-                                        mem[str0_t] = res2;
-                                        // return res;
-                                    }
-                                }
+    }
+
+    for (const auto& [str0, str1, str2] : getBetweens(str)) {
+        if (str0 == str and not noMatches.contains(str)) {
+            // TODO Eero: is this needed?
+            auto noMatches_t = noMatches;
+            noMatches_t[str] = true;
+            const auto loc1 = solver(str1, noMatches_t);
+            const auto loc2 = solver(str2, noMatches_t);
+            if (isValid(loc1) and isValid(loc2)) {
+                const auto res = loc1.add(loc2).divide(2);
+                mem[str] = res;
+                return res;
+            } else {
+                for (const auto& [str0_t, subvec] : between) {
+                    if (str0_t != str0) {
+                        const auto diff1 = calculateDiff(str1, subvec.at(0));
+                        const auto diff2 = calculateDiff(str2, subvec.at(1));
+                        // std::cout << std::format("str0_t: {}, {} -> {} diff: {}", str0_t, str1,
+                        //                          subvec.at(0), diff1.toStr())
+                        //           << std::endl;
+                        if (isValid(diff1) and isValid(diff2)) {
+                            std::cout << std::format(
+                                             "Connection {} {} {} -> {} {} {} diff1: {}, diff2: {}",
+                                             str0, str1, str2, str0_t, subvec.at(0), subvec.at(1),
+                                             diff1.toStr(), diff2.toStr())
+                                      << std::endl;
+                            // noMatches[str0_t] = true;
+                            const auto res0 = solver(str0_t, noMatches_t);
+                            if (isValid(res0)) {
+                                const auto res = res0.add(diff1.add(diff2).divide(2));
+                                std::cout
+                                    << std::format("Result for: {} res: {}", str0_t, res.toStr())
+                                    << std::endl;
+                                mem[str0_t] = res;
+                                return res;
                             }
-                        }
-
-                        return res;
-                    }
-                } else {
-                    const std::string similar = findSimilar0(vec, str0, str1, str2);
-                    if (not similar.empty()) {
-                        std::cout << std::format("Similar0: {} found for: {}", similar, str0)
-                                  << std::endl;
-                        auto noMatches1 = noMatches;
-                        noMatches1.push_back(str0);
-                        noMatches1.push_back(str1);
-                        noMatches1.push_back(str2);
-                        const auto res = solver(vec, similar, noMatches1);
-                        if (isValid(res)) {
-                            std::cout << std::format("Line: {}, {} -> ({},{})", __LINE__, str,
-                                                     res.first, res.second)
-                                      << std::endl;
-                            mem[similar] = res;
-                            mem[str] = res;
-                            return res;
-                        }
-                    }
-                }
-            }
-            if (str1 == str) {
-                auto noMatches1 = noMatches;
-                auto noMatches2 = noMatches;
-                noMatches1.push_back(str1);
-                noMatches1.push_back(str2);
-                noMatches2.push_back(str0);
-                noMatches2.push_back(str1);
-                const auto loc0 = solver(vec, str0, noMatches1);
-                const auto loc2 = solver(vec, str2, noMatches2);
-                if (isValid(loc0)) {
-                    if (isValid(loc2)) {
-                        const auto res = getBetweenVal(loc0, loc2);
-                        if (isValid(res)) {
-                            std::cout << std::format("Line: {}, {} -> ({},{})", __LINE__, str,
-                                                     res.first, res.second)
-                                      << std::endl;
-                            mem[str] = res;
-                            return res;
-                        }
-
-                    } else if (const auto diff = getDiff(vec, str1, str2); isValid(diff)) {
-                        std::cout << std::format("DIFF: str1: {}, str2: {}, diff: ({},{})", str1,
-                                                 str2, diff.first, diff.second)
-                                  << std::endl;
-                        const auto res = addTo(loc0, {diff.first / 2, diff.second / 2});
-                        std::cout << std::format("Line: {}, {} -> ({},{})", __LINE__, str,
-                                                 res.first, res.second)
-                                  << std::endl;
-                        mem[str1] = res;
-                        return res;
-                    }
-                }
-                const std::string similar = findSimilar1(vec, str0, str1, str2);
-                if (not similar.empty()) {
-                    std::cout << std::format("Similar1: {} found for: {}", similar, str1)
-                              << std::endl;
-                    auto noMatches1 = noMatches;
-                    noMatches1.push_back(str0);
-                    noMatches1.push_back(str1);
-                    noMatches1.push_back(str2);
-                    const auto res = solver(vec, similar, noMatches1);
-                    if (isValid(res)) {
-                        std::cout << std::format("Line: {}, {} -> ({},{})", __LINE__, str,
-                                                 res.first, res.second)
-                                  << std::endl;
-                        mem[similar] = res;
-                        mem[str] = res;
-                        return res;
-                    }
-                }
-            }
-            if (str2 == str) {
-                auto noMatches1 = noMatches;
-                auto noMatches2 = noMatches;
-                noMatches1.push_back(str1);
-                noMatches1.push_back(str2);
-                noMatches2.push_back(str0);
-                noMatches2.push_back(str2);
-                const auto loc0 = solver(vec, str0, noMatches1);
-                const auto loc2 = solver(vec, str1, noMatches2);
-                if (isValid(loc0) and isValid(loc2)) {
-                    const auto res = getBetweenVal(loc0, loc2);
-                    if (isValid(res)) {
-                        std::cout << std::format("Line: {}, {} -> ({},{})", __LINE__, str,
-                                                 res.first, res.second)
-                                  << std::endl;
-                        mem[str] = res;
-                        return res;
-                    }
-                } else {
-                    const std::string similar = findSimilar2(vec, str0, str1, str2);
-                    if (not similar.empty()) {
-                        std::cout << std::format("Similar2: {} found for: {}", similar, str2)
-                                  << std::endl;
-                        auto noMatches1 = noMatches;
-                        noMatches1.push_back(str0);
-                        noMatches1.push_back(str1);
-                        noMatches1.push_back(str2);
-                        const auto res = solver(vec, similar, noMatches1);
-                        if (isValid(res)) {
-                            std::cout << std::format("Line: {}, {} -> ({},{})", __LINE__, str,
-                                                     res.first, res.second)
-                                      << std::endl;
-                            mem[similar] = res;
-                            mem[str] = res;
-                            return res;
                         }
                     }
                 }
@@ -575,115 +214,112 @@ Location solver(const std::vector<std::string>& vec, const std::string str,
         }
     }
 
-    std::cout << "------ No matches found for: " << str << std::endl;
-    printNoMatchesFound(vec, str);
-    std::cout << "-----------------------------" << std::endl;
+    std::cout << std::format("No matches found for: {}", str) << std::endl;
     return {INT64_MAX, INT64_MAX};
 }
 
-void test() {
-    {
-        const Location loc0{10, 10};
-        const Location add{20, -5};
-        const auto res = addTo(loc0, add);
-        assert(30 == res.first);
-        assert(5 == res.second);
+void parse(const std::vector<std::string>& vec) {
+    std::smatch sm;
+
+    for (const auto& line : vec) {
+        if (std::regex_match(line, sm, reAt)) {
+            const std::string str0 = sm[1];
+            const Location loc{std::stoi(sm[2]), std::stoi(sm[3])};
+            assert(not mem.contains(str0));
+            mem[str0] = loc;
+        } else if (std::regex_match(line, sm, reFrom)) {
+            const std::string str0 = sm[1];
+            const std::string str1 = sm[6];
+            const Location loc{getDiff(line)};
+            from.push_back({str0, str1, loc});
+            from.push_back({str1, str0, {-loc.x, -loc.y}});
+        } else if (std::regex_match(line, sm, reBetween)) {
+            const std::string str0 = sm[1];
+            const std::string str1 = sm[2];
+            const std::string str2 = sm[3];
+            std::vector<std::string> subvec{str1, str2};
+            std::sort(std::begin(subvec), std::end(subvec));
+            between.push_back({str0, subvec});
+        } else {
+            std::cout << "Error in parse!" << std::endl;
+        }
     }
+}
+
+void test() {
+    std::cout << "UNIT TESTS STARTS" << std::endl;
     {
         const Location loc0{10, 10};
         const Location loc1{20, 30};
         const auto res = getBetween(loc0, loc1);
-        assert(15 == res.first);
-        assert(20 == res.second);
+        assert(15 == res.x);
+        assert(20 == res.y);
     }
     {
         const Location loc0{15, 20};
         const Location loc1{20, 30};
         const auto res = getBetweenVal(loc0, loc1);
-        assert(10 == res.first);
-        assert(10 == res.second);
-    }
-    {
-        const std::string str0 = "JCKFKF is between BB and SDGDFD";
-        const std::string str1 = "BTPGVF is between SDGDFD and BB";
-        const std::vector<std::string> vec{str0, str1};
-        const auto res = findSimilar0(vec, "BTPGVF", "SDGDFD", "BB");
-        assert("JCKFKF" == res);
-    }
-    {
-        const std::string str0 = "BTPGVF is between BB and Eero";
-        const std::string str1 = "BTPGVF is between SDGDFD and BB";
-        const std::vector<std::string> vec{str0, str1};
-        const auto res = findSimilar1(vec, "BTPGVF", "SDGDFD", "BB");
-        assert("Eero" == res);
-    }
-    {
-        const std::string str0 = "BTPGVF is between Eero and SDGDFD";
-        const std::string str1 = "BTPGVF is between SDGDFD and BB";
-        const std::vector<std::string> vec{str0, str1};
-        const auto res = findSimilar2(vec, "BTPGVF", "SDGDFD", "BB");
-        assert("Eero" == res);
+        assert(10 == res.x);
+        assert(10 == res.y);
     }
     {
         const std::string str0 = "QCN is -48,+125 from TRMK";
         const auto res = getDiff(str0);
-        assert(-48 == res.first);
-        assert(125 == res.second);
+        assert(-48 == res.x);
+        assert(125 == res.y);
     }
     {
         const std::string str0 = "QCN is +48,-125 from TRMK";
         const auto res = getDiff(str0);
-        assert(-48 == -res.first);
-        assert(125 == -res.second);
+        assert(-48 == -res.x);
+        assert(125 == -res.y);
     }
     {
         const Location a{10, 10};
         const Location diff0{5, -5};
         const Location diff1{5, -5};
         const Location res = getBetweenWithOffsets(a, diff0, diff1);
-        assert(15 == res.first);
-        assert(5 == res.second);
+        assert(15 == res.x);
+        assert(5 == res.y);
 
         const Location diff2{30, 7};
         const Location diff3{10, 13};
         const Location res2 = getBetweenWithOffsets(a, diff2, diff3);
-        assert(30 == res2.first);
-        assert(20 == res2.second);
+        assert(30 == res2.x);
+        assert(20 == res2.y);
     }
+    {
+        const auto diff = calculateDiff("PMD", "HWMQS");
+        std::cout << "Diff result: " << diff.toStr() << std::endl;
+        assert(-137 == diff.x);
+        assert(26 == diff.y);
+        const auto diff2 = calculateDiff("HWMQS", "PMD");
+        std::cout << "Diff result: " << diff2.toStr() << std::endl;
+        assert(137 == diff2.x);
+        assert(-26 == diff2.y);
+        const auto diff3 = calculateDiff("JTHPV", "RVPGDM");
+        std::cout << "Diff result: " << diff3.toStr() << std::endl;
+        assert(206 == diff3.x);
+        assert((-35 - 114) == diff3.y);
+        const auto diff4 = calculateDiff("RVPGDM", "JTHPV");
+        std::cout << "Diff result: " << diff4.toStr() << std::endl;
+        assert(-206 == diff4.x);
+        assert(149 == diff4.y);
+    }
+    std::cout << "UNIT TESTS ENDS" << std::endl;
 }
 
 int main(int argc, char* argv[]) {
     // Check this:
     // https://www.reddit.com/r/adventofcode/comments/1yez2i0/2026_day_7_part_2_why_your_solution_for_part_2/
     const auto input = readInput();
-    auto vec = makeVec(input);
-    /*
-KQ is between PK and BHC
-PK is -172,+332 from BJMQ
-WMRKH is between BJMQ and JFQFW
-JFQFW is +172,-332 from BHC
-
-
-KQ -> (13846,12017)
-PK -> (14018,11685)
-BHC -> (13674,12349)
-*/
+    const auto vec = makeVec(input);
+    parse(vec);
     test();
+    const auto res = solver("X", {});
+    std::cout << std::format("Solution is {},{}", res.x, res.y) << std::endl;
 
-    constexpr auto nbrOfLoops{1};
-    // mem["PK"] = {14018, 11685};
-    // mem["BHC"] = {13674, 12349};
-    // mem["RMNMPC"] = {12819, 11606};
-    for (size_t i{}; i < nbrOfLoops; ++i) {
-        if (const auto res = solver(vec, "X", {}); isValid(res)) {
-            std::cout << std::format("Solution is {},{}", res.first, res.second) << std::endl;
-            break;
-        }
-        // if ((i + 1) == nbrOfLoops) {
-        //  Last was 304
-        printMem();
-        //}
-    }
+    printMem();
     return EXIT_SUCCESS;
 }
 
@@ -691,20 +327,5 @@ BHC -> (13674,12349)
 // -19,129
 // 13618,13618 // Not right
 // 13618,11849 // Not Right
-/*
-QDPKP -> (12892,11372)
-RWDT -> ()
-WQNRM -> ()
-WQ -> ()
-1. QDPKP is between BNM and BH
-2. WQ is +73,-234 from BDPQ
-3. RMNMPC is between RWDT and BDPQ
-4. QDPKP is between WQNRM and WQ
-
-QDPKP is between WQNRM and WQ
-RMNMPC is between RWDT and BDPQ
-RWDT is -73,+234 from WQNRM
-  BDPQ -> (-73,234)
-  RMNPC = (12819, 11606)
-
-*/
+// X -> (40208,-3562) // Not right
+//
