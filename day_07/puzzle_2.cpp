@@ -100,14 +100,61 @@ std::vector<std::string> toVector(const std::set<std::string>& set) {
 }
 
 std::map<std::string, Location> mem;
-std::vector<std::tuple<std::string, std::string, Location>> from;
+std::vector<std::tuple<std::string, std::string, Location>> froms;
 std::vector<std::tuple<std::string, std::vector<std::string>>> between;
+
+std::set<std::string> pathMem;
+std::vector<std::string> findPath(const std::string next, const std::string& end,
+                                  std::vector<std::string> path) {
+    if (not pathMem.insert(next).second) {
+        return {};
+    }
+
+    if (next == end) {
+        return path;
+    }
+
+    for (const auto& [to, from, _] : froms) {
+        if (to == next) {
+            auto temp = path;
+            temp.push_back(to);
+            temp.push_back(from);
+            const auto retVec = findPath(from, end, temp);
+            if (not retVec.empty()) {
+                return retVec;
+            }
+        }
+    }
+
+    return {};
+}
 
 Location calculateDiff(const std::string& start, const std::string& end) {
     if (start == end) {
         return {0, 0};
     }
+    pathMem.clear();
+    const auto path = findPath(start, end, {});
+    // std::cout << "Path found for: " << start << " -> " << end << std::endl;
+    // for (size_t i{}; i < path.size(); i += 2) {
+    //    std::cout << std::format("{} -> {}", path.at(i), path.at(i + 1)) << std::endl;
+    //}
+    size_t i{};
     Location ret{0, 0};
+    while (i < path.size()) {
+        for (const auto& [to, from, diff] : froms) {
+            if (to == path.at(i) and from == path.at(i + 1)) {
+                // std::cout << std::format("Path {} -> {}", path.at(i), path.at(i + 1)) <<
+                // std::endl;
+                ret = ret.add(diff);
+                i += 2;
+                if (path.size() <= i) {
+                    return ret;
+                }
+            }
+        }
+    }
+    /*
     std::string next = start;
     bool keepgoing = true;
     std::set<std::string> visited;
@@ -117,7 +164,7 @@ Location calculateDiff(const std::string& start, const std::string& end) {
 
     while (keepgoing) {
         keepgoing = false;
-        for (const auto& [to, from, diff] : from) {
+        for (const auto& [to, from, diff] : froms) {
             if (to == next and visited.insert(from).second) {
                 // std::cout << std::format("{} -> {} Adding to diff: {}", next, from, diff.toStr())
                 //           << std::endl;
@@ -129,7 +176,7 @@ Location calculateDiff(const std::string& start, const std::string& end) {
             }
         }
     }
-
+*/
     return {INT64_MAX, INT64_MAX};
 }
 
@@ -153,44 +200,54 @@ void printMem() {
     std::cout << std::format("---- mem end ---- ") << std::endl;
 }
 
-Location solver(const std::string str, const std::map<std::string, bool> noMatches) {
+Location solver(const std::string str, std::set<std::string> noMatches) {
     if (mem.contains(str)) {
         return mem.at(str);
     }
 
-    std::cout << std::format("Searching: {} mem size: {}", str, mem.size()) << std::endl;
+    const bool isFound = !noMatches.insert(str).second;
 
-    for (const auto& [to, from, diff] : from) {
-        if (to == str and not noMatches.contains(to) and not noMatches.contains(from)) {
-            // std::cout << std::format("to: {} str: {}", to, from) << std::endl;
-            auto noMatches_t = noMatches;
-            noMatches_t[str] = true;
-            const auto loc = solver(from, noMatches_t);
+    std::cout << std::format("Searching: {}, isFound: {}, mem size: {}", str, isFound, mem.size())
+              << std::endl;
+
+    if (isFound) {
+        return {INT64_MAX, INT64_MAX};
+    }
+
+    for (const auto& [to, from, diff] : froms) {
+        if (to == str /*and not noMatches.contains(to) and not noMatches.contains(from) */) {
+            std::cout << std::format("to: {} from: {}", to, from) << std::endl;
+            // auto noMatches_t = noMatches;
+            // noMatches_t[str] = true;
+            const auto loc = solver(from, noMatches);
             if (isValid(loc)) {
                 const auto res = loc.add(diff);
                 mem[str] = res;
+                std::cout << std::format("Returning: {}, for {}", res.toStr(), str) << std::endl;
                 return res;
             }
         }
     }
 
+    // std::cout << "Eero check str: " << str << std::endl;
+
     for (const auto& [str0, subvec] : between) {
         const std::string& str1 = subvec.at(0);
         const std::string& str2 = subvec.at(1);
-        if (str0 == str and not noMatches.contains(str)) {
+        if (str0 == str /* and not noMatches.contains(str)*/) {
+            std::cout << std::format("Checking0: {} {} {}", str0, str1, str2) << std::endl;
             // TODO Eero: is this needed?
-            auto noMatches_t = noMatches;
-            noMatches_t[str] = true;
-            const auto loc1 = solver(str1, noMatches_t);
-            const auto loc2 = solver(str2, noMatches_t);
+            // noMatches_t[str] = true;
+            const auto loc1 = solver(str1, noMatches);
+            const auto loc2 = solver(str2, noMatches);
             if (isValid(loc1) and isValid(loc2)) {
                 const auto res = loc1.add(loc2).divide(2);
                 mem[str] = res;
                 return res;
             } else {
                 for (const auto& [str0_t, subvec] : between) {
-                    if (str0_t != str0 and not noMatches_t.contains(subvec.at(0)) and
-                        not noMatches_t.contains(subvec.at(1))) {
+                    if (str0_t != str0 and not noMatches.contains(subvec.at(0)) and
+                        not noMatches.contains(subvec.at(1))) {
                         const auto diff1 = calculateDiff(str1, subvec.at(0));
                         const auto diff2 = calculateDiff(str2, subvec.at(1));
                         // std::cout << std::format("str0_t: {}, {} -> {} diff: {}", str0_t, str1,
@@ -202,7 +259,9 @@ Location solver(const std::string str, const std::map<std::string, bool> noMatch
                                              str0, str1, str2, str0_t, subvec.at(0), subvec.at(1),
                                              diff1.toStr(), diff2.toStr())
                                       << std::endl;
-                            // noMatches[str0_t] = true;
+                            auto noMatches_t = noMatches;
+                            noMatches_t.insert(subvec.at(0));
+                            noMatches_t.insert(subvec.at(1));
                             const auto res0 = solver(str0_t, noMatches_t);
                             if (isValid(res0)) {
                                 const auto res = res0.add(diff1.add(diff2).divide(2));
@@ -218,20 +277,21 @@ Location solver(const std::string str, const std::map<std::string, bool> noMatch
                 }
             }
         }
-        if ((str1 == str or str2 == str) and not noMatches.contains(str)) {
-            // std::cout << std::format("TODO Eero: implement str: {}", str) << std::endl;
-            auto noMatches_t = noMatches;
-            // noMatches_t[str0] = true;
-            noMatches_t[str] = true;
-            if (const auto loc0 = solver(str0, noMatches_t); isValid(loc0)) {
-                const std::string toSearch = str1 == str ? str2 : str1;
-                if (const auto loc1 = solver(toSearch, noMatches_t); isValid(loc1)) {
-                    const auto loc2 = getBetweenVal(loc0, loc1);
-                    mem[str] = loc2;
-                    return loc2;
-                }
-            }
-        }
+        // if ((str1 == str or str2 == str) /* and not noMatches.contains(str)*/) {
+        //     // std::cout << std::format("TODO Eero: implement str: {}", str) << std::endl;
+        //     std::cout << std::format("Checking1: {} {} {}", str0, str1, str2) << std::endl;
+        //     // auto noMatches_t = noMatches;
+        //     //  noMatches_t[str0] = true;
+        //     // noMatches_t.insert(str);
+        //     if (const auto loc0 = solver(str0, noMatches); isValid(loc0)) {
+        //         const std::string toSearch = str1 == str ? str2 : str1;
+        //         if (const auto loc1 = solver(toSearch, noMatches); isValid(loc1)) {
+        //             const auto loc2 = getBetweenVal(loc0, loc1);
+        //             mem[str] = loc2;
+        //             return loc2;
+        //         }
+        //     }
+        // }
     }
 
     std::cout << std::format("No matches found for: {}", str) << std::endl;
@@ -251,8 +311,8 @@ void parse(const std::vector<std::string>& vec) {
             const std::string str0 = sm[1];
             const std::string str1 = sm[6];
             const Location loc{getDiff(line)};
-            from.push_back({str0, str1, loc});
-            from.push_back({str1, str0, {-loc.x, -loc.y}});
+            froms.push_back({str0, str1, loc});
+            froms.push_back({str1, str0, {-loc.x, -loc.y}});
         } else if (std::regex_match(line, sm, reBetween)) {
             const std::string str0 = sm[1];
             const std::string str1 = sm[2];
