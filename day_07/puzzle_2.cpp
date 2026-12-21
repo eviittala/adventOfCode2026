@@ -36,6 +36,7 @@ struct Location {
         Location res{this->x + other.x, this->y + other.y};
         return res;
     }
+
     Location divide(const int64_t divider) const {
         Location res{this->x / divider, this->y / divider};
         return res;
@@ -87,16 +88,6 @@ Location getDiff(const std::string& str) {
 
     std::cout << "Error in getDiff" << std::endl;
     return {};
-}
-
-std::vector<std::string> toVector(const std::set<std::string>& set) {
-    std::vector<std::string> ret;
-
-    for (const auto& s : set) {
-        ret.push_back(s);
-    }
-
-    return ret;
 }
 
 std::map<std::string, Location> mem;
@@ -154,29 +145,7 @@ Location calculateDiff(const std::string& start, const std::string& end) {
             }
         }
     }
-    /*
-    std::string next = start;
-    bool keepgoing = true;
-    std::set<std::string> visited;
-    visited.insert(next);
 
-    // TODO Eero: Implement a path finder
-
-    while (keepgoing) {
-        keepgoing = false;
-        for (const auto& [to, from, diff] : froms) {
-            if (to == next and visited.insert(from).second) {
-                // std::cout << std::format("{} -> {} Adding to diff: {}", next, from, diff.toStr())
-                //           << std::endl;
-                ret = ret.add(diff);
-                next = from;
-                if (next == end)
-                    return ret;
-                keepgoing = true;
-            }
-        }
-    }
-*/
     return {INT64_MAX, INT64_MAX};
 }
 
@@ -212,6 +181,16 @@ Location solver(const std::string str, std::set<std::string> noMatches) {
 
     if (isFound) {
         return {INT64_MAX, INT64_MAX};
+    }
+
+    for (const auto& [memStr, memLoc] : mem) {
+        const auto diff = calculateDiff(str, memStr);
+        if (isValid(diff)) {
+            const auto res = memLoc.add(diff);
+            std::cout << std::format("Match found: {} -> {}, res: {}", str, memStr, res.toStr())
+                      << std::endl;
+            return res;
+        }
     }
 
     for (const auto& [to, from, diff] : froms) {
@@ -277,21 +256,21 @@ Location solver(const std::string str, std::set<std::string> noMatches) {
                 }
             }
         }
-        // if ((str1 == str or str2 == str) /* and not noMatches.contains(str)*/) {
-        //     // std::cout << std::format("TODO Eero: implement str: {}", str) << std::endl;
-        //     std::cout << std::format("Checking1: {} {} {}", str0, str1, str2) << std::endl;
-        //     // auto noMatches_t = noMatches;
-        //     //  noMatches_t[str0] = true;
-        //     // noMatches_t.insert(str);
-        //     if (const auto loc0 = solver(str0, noMatches); isValid(loc0)) {
-        //         const std::string toSearch = str1 == str ? str2 : str1;
-        //         if (const auto loc1 = solver(toSearch, noMatches); isValid(loc1)) {
-        //             const auto loc2 = getBetweenVal(loc0, loc1);
-        //             mem[str] = loc2;
-        //             return loc2;
-        //         }
-        //     }
-        // }
+        if ((str1 == str or str2 == str) and str != str0 /* and not noMatches.contains(str)*/) {
+            // std::cout << std::format("TODO Eero: implement str: {}", str) << std::endl;
+            std::cout << std::format("Checking1: {} {} {}", str0, str1, str2) << std::endl;
+            // auto noMatches_t = noMatches;
+            //  noMatches_t[str0] = true;
+            // noMatches_t.insert(str);
+            if (const auto loc0 = solver(str0, noMatches); isValid(loc0)) {
+                const std::string toSearch = str1 == str ? str2 : str1;
+                if (const auto loc1 = solver(toSearch, noMatches); isValid(loc1)) {
+                    const auto loc2 = getBetweenVal(loc0, loc1);
+                    mem[str] = loc2;
+                    return loc2;
+                }
+            }
+        }
     }
 
     std::cout << std::format("No matches found for: {}", str) << std::endl;
@@ -409,3 +388,18 @@ int main(int argc, char* argv[]) {
 // 13618,11849 // Not Right
 // X -> (40208,-3562) // Not right
 //
+/*
+FRJKTS is -112,-25 from X
+FRJKTS is -112,-25 from JCKFKF
+JCKFKF is between BB and SDGDFD
+BTPGVF is between SDGDFD and BB
+BTPGVF is between DT and PTSCQP
+DT is +280,+2 from VRRPNB
+VRRPNB is between QBN and HF
+QBN is -141,+135 from HDFNN
+MC is -141,+135 from HDFNN
+MC is between MSHW and JWQDWK
+SK is between TJ and MSHW
+
+DT is between NTHSMV and MC
+*/
