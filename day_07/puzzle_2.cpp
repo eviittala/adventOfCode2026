@@ -42,6 +42,11 @@ struct Location {
         return res;
     }
 
+    Location multiply(const int64_t multiplier) const {
+        Location res{this->x * multiplier, this->y * multiplier};
+        return res;
+    }
+
     std::string toStr() const {
         const std::string ret = "(" + std::to_string(x) + "," + std::to_string(y) + ")";
         return ret;
@@ -195,9 +200,9 @@ Location solver(const std::string str, std::set<std::string> noMatches) {
 
     for (const auto& [to, from, diff] : froms) {
         if (to == str /*and not noMatches.contains(to) and not noMatches.contains(from) */) {
-            std::cout << std::format("to: {} from: {}", to, from) << std::endl;
-            // auto noMatches_t = noMatches;
-            // noMatches_t[str] = true;
+            // std::cout << std::format("to: {} from: {}", to, from) << std::endl;
+            //  auto noMatches_t = noMatches;
+            //  noMatches_t[str] = true;
             const auto loc = solver(from, noMatches);
             if (isValid(loc)) {
                 const auto res = loc.add(diff);
@@ -275,6 +280,63 @@ Location solver(const std::string str, std::set<std::string> noMatches) {
 
     std::cout << std::format("No matches found for: {}", str) << std::endl;
     return {INT64_MAX, INT64_MAX};
+}
+
+std::set<std::string> visited;
+Location solver2(const std::string str, const Location diff) {
+    if (mem.contains(str)) {
+        std::cout << std::format("FOUND: {}", str) << std::endl;
+        return mem.at(str).add(diff);
+    }
+
+    const bool isFound = !visited.insert(str).second;
+
+    std::cout << std::format("Searching2: {}, isFound: {}, mem size: {}", str, isFound, mem.size())
+              << std::endl;
+
+    if (isFound) {
+        return Location{};
+    }
+
+    for (const auto& [to, from, diffFrom] : froms) {
+        if (to == str /*and not noMatches.contains(to) and not noMatches.contains(from) */) {
+            // std::cout << std::format("to: {} from: {}", to, from) << std::endl;
+            //  auto noMatches_t = noMatches;
+            //  noMatches_t[str] = true;
+            if (const auto loc = solver2(from, diff.add(diffFrom)); isValid(loc)) {
+                // const auto res = loc.add(diff);
+                // mem[str] = res;
+                std::cout << std::format("Returning: {}, for {}", loc.toStr(), str) << std::endl;
+                return loc;
+            }
+        }
+    }
+    for (const auto& [str0, subvec] : between) {
+        const std::string& str1 = subvec.at(0);
+        const std::string& str2 = subvec.at(1);
+        if (str == str0) {
+            const auto newDiff = diff.multiply(2);
+            if (const auto loc = solver2(str1, newDiff); isValid(loc)) {
+                return loc;
+            }
+            if (const auto loc = solver2(str2, newDiff); isValid(loc)) {
+                return loc;
+            }
+            for (const auto& [str0_t, subvec_t] : between) {
+                if (subvec == subvec_t) {
+                    if (const auto loc = solver2(str0_t, diff); isValid(loc)) {
+                        return loc;
+                    }
+                }
+            }
+        } else if (str == str1 or str == str2) {
+            if (const auto loc = solver2(str0, diff.divide(2)); isValid(loc)) {
+                return loc;
+            }
+        }
+    }
+    std::cout << std::format("No matches found for: {}", str) << std::endl;
+    return Location{};
 }
 
 void parse(const std::vector<std::string>& vec) {
@@ -375,7 +437,7 @@ int main(int argc, char* argv[]) {
     const auto vec = makeVec(input);
     parse(vec);
     test();
-    const auto res = solver("X", {});
+    const auto res = solver2("X", {});
     std::cout << std::format("Solution is {},{}", res.x, res.y) << std::endl;
 
     printMem();
@@ -387,8 +449,10 @@ int main(int argc, char* argv[]) {
 // 13618,13618 // Not right
 // 13618,11849 // Not Right
 // X -> (40208,-3562) // Not right
+// 13763,12301 // Not right
 //
 /*
+FOUND: NHJCW
 FRJKTS is -112,-25 from X
 FRJKTS is -112,-25 from JCKFKF
 JCKFKF is between BB and SDGDFD
