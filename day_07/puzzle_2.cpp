@@ -216,7 +216,7 @@ Location solver2(const std::string str, const Location diff) {
         }
     }
     // 2N - A - B = (0, 0)
-    //
+    // https://forum.ada-lang.io/t/2026-day-7-lava-flows/5077
     for (const auto& [str0, subvec] : between) {
         const std::string& str1 = subvec.at(0);
         const std::string& str2 = subvec.at(1);
