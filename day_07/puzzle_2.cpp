@@ -33,37 +33,51 @@ struct Location {
     int64_t y{INT64_MAX};
 
     Location add(const Location& other) const {
-        Location res{this->x + other.x, this->y + other.y};
-        return res;
+        Location ret = *this;
+        ret.x += other.x;
+        ret.y += other.y;
+        return ret;
     }
 
     Location divide(const int64_t divider) const {
-        Location res{this->x / divider, this->y / divider};
-        return res;
+        Location ret = *this;
+        ret.x /= divider;
+        ret.y /= divider;
+        return ret;
     }
 
     Location multiply(const int64_t multiplier) const {
-        Location res{this->x * multiplier, this->y * multiplier};
-        return res;
+        Location ret = *this;
+        ret.x *= multiplier;
+        ret.y *= multiplier;
+        return ret;
     }
 
     std::string toStr() const {
         const std::string ret = "(" + std::to_string(x) + "," + std::to_string(y) + ")";
         return ret;
     }
+
+    Location addOp(const std::string& op) const {
+        Location ret = *this;
+        ret.operations += op;
+        return ret;
+    }
+
+    std::string operations{};
 };
 
 Location getBetween(const Location vals_0, const Location vals_1) {
-    const auto [x_0, y_0] = vals_0;
-    const auto [x_1, y_1] = vals_1;
+    const auto [x_0, y_0, op0] = vals_0;
+    const auto [x_1, y_1, op1] = vals_1;
     const int64_t between_x = std::min(x_0, x_1) + std::abs((int)x_0 - (int)x_1) / 2;
     const int64_t between_y = std::min(y_0, y_1) + std::abs((int)y_0 - (int)y_1) / 2;
     return {between_x, between_y};
 }
 
 Location getBetweenVal(const Location vals_0, const Location vals_1) {
-    const auto [x_0, y_0] = vals_0;
-    const auto [x_1, y_1] = vals_1;
+    const auto [x_0, y_0, op0] = vals_0;
+    const auto [x_1, y_1, op1] = vals_1;
     const int64_t diff_x = std::max(x_0, x_1) - std::min(x_0, x_1);
     const int64_t diff_y = std::max(y_0, y_1) - std::min(y_0, y_1);
     const int64_t between_x = x_0 < x_1 ? x_0 - diff_x : x_0 + diff_x;
@@ -174,124 +188,18 @@ void printMem() {
     std::cout << std::format("---- mem end ---- ") << std::endl;
 }
 
-Location solver(const std::string str, std::set<std::string> noMatches) {
-    if (mem.contains(str)) {
-        return mem.at(str);
-    }
-
-    const bool isFound = !noMatches.insert(str).second;
-
-    std::cout << std::format("Searching: {}, isFound: {}, mem size: {}", str, isFound, mem.size())
-              << std::endl;
-
-    if (isFound) {
-        return {INT64_MAX, INT64_MAX};
-    }
-
-    for (const auto& [memStr, memLoc] : mem) {
-        const auto diff = calculateDiff(str, memStr);
-        if (isValid(diff)) {
-            const auto res = memLoc.add(diff);
-            std::cout << std::format("Match found: {} -> {}, res: {}", str, memStr, res.toStr())
-                      << std::endl;
-            return res;
-        }
-    }
-
-    for (const auto& [to, from, diff] : froms) {
-        if (to == str /*and not noMatches.contains(to) and not noMatches.contains(from) */) {
-            // std::cout << std::format("to: {} from: {}", to, from) << std::endl;
-            //  auto noMatches_t = noMatches;
-            //  noMatches_t[str] = true;
-            const auto loc = solver(from, noMatches);
-            if (isValid(loc)) {
-                const auto res = loc.add(diff);
-                mem[str] = res;
-                std::cout << std::format("Returning: {}, for {}", res.toStr(), str) << std::endl;
-                return res;
-            }
-        }
-    }
-
-    // std::cout << "Eero check str: " << str << std::endl;
-
-    for (const auto& [str0, subvec] : between) {
-        const std::string& str1 = subvec.at(0);
-        const std::string& str2 = subvec.at(1);
-        if (str0 == str /* and not noMatches.contains(str)*/) {
-            std::cout << std::format("Checking0: {} {} {}", str0, str1, str2) << std::endl;
-            // TODO Eero: is this needed?
-            // noMatches_t[str] = true;
-            const auto loc1 = solver(str1, noMatches);
-            const auto loc2 = solver(str2, noMatches);
-            if (isValid(loc1) and isValid(loc2)) {
-                const auto res = loc1.add(loc2).divide(2);
-                mem[str] = res;
-                return res;
-            } else {
-                for (const auto& [str0_t, subvec] : between) {
-                    if (str0_t != str0 and not noMatches.contains(subvec.at(0)) and
-                        not noMatches.contains(subvec.at(1))) {
-                        const auto diff1 = calculateDiff(str1, subvec.at(0));
-                        const auto diff2 = calculateDiff(str2, subvec.at(1));
-                        // std::cout << std::format("str0_t: {}, {} -> {} diff: {}", str0_t, str1,
-                        //                          subvec.at(0), diff1.toStr())
-                        //           << std::endl;
-                        if (isValid(diff1) and isValid(diff2)) {
-                            std::cout << std::format(
-                                             "Connection {} {} {} -> {} {} {} diff1: {}, diff2: {}",
-                                             str0, str1, str2, str0_t, subvec.at(0), subvec.at(1),
-                                             diff1.toStr(), diff2.toStr())
-                                      << std::endl;
-                            auto noMatches_t = noMatches;
-                            noMatches_t.insert(subvec.at(0));
-                            noMatches_t.insert(subvec.at(1));
-                            const auto res0 = solver(str0_t, noMatches_t);
-                            if (isValid(res0)) {
-                                const auto res = res0.add(diff1.add(diff2).divide(2));
-                                std::cout
-                                    << std::format("Result for: {} res: {}", str0, res.toStr())
-                                    << std::endl;
-                                // mem[str0_t] = res;
-                                mem[str0] = res;
-                                return res;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        if ((str1 == str or str2 == str) and str != str0 /* and not noMatches.contains(str)*/) {
-            // std::cout << std::format("TODO Eero: implement str: {}", str) << std::endl;
-            std::cout << std::format("Checking1: {} {} {}", str0, str1, str2) << std::endl;
-            // auto noMatches_t = noMatches;
-            //  noMatches_t[str0] = true;
-            // noMatches_t.insert(str);
-            if (const auto loc0 = solver(str0, noMatches); isValid(loc0)) {
-                const std::string toSearch = str1 == str ? str2 : str1;
-                if (const auto loc1 = solver(toSearch, noMatches); isValid(loc1)) {
-                    const auto loc2 = getBetweenVal(loc0, loc1);
-                    mem[str] = loc2;
-                    return loc2;
-                }
-            }
-        }
-    }
-
-    std::cout << std::format("No matches found for: {}", str) << std::endl;
-    return {INT64_MAX, INT64_MAX};
-}
-
 std::set<std::string> visited;
 Location solver2(const std::string str, const Location diff) {
     if (mem.contains(str)) {
-        std::cout << std::format("FOUND: {}", str) << std::endl;
+        std::cout << std::format("FOUND: str: {}, at: {}, diff: {}, operations: {}", str,
+                                 mem.at(str).toStr(), diff.toStr(), diff.operations)
+                  << std::endl;
         return mem.at(str).add(diff);
     }
 
     const bool isFound = !visited.insert(str).second;
 
-    std::cout << std::format("Searching2: {}, isFound: {}, mem size: {}", str, isFound, mem.size())
+    std::cout << std::format("Searching: {}, isFound: {}, mem size: {}", str, isFound, mem.size())
               << std::endl;
 
     if (isFound) {
@@ -299,38 +207,41 @@ Location solver2(const std::string str, const Location diff) {
     }
 
     for (const auto& [to, from, diffFrom] : froms) {
-        if (to == str /*and not noMatches.contains(to) and not noMatches.contains(from) */) {
+        if (to == str) {
             // std::cout << std::format("to: {} from: {}", to, from) << std::endl;
-            //  auto noMatches_t = noMatches;
-            //  noMatches_t[str] = true;
             if (const auto loc = solver2(from, diff.add(diffFrom)); isValid(loc)) {
-                // const auto res = loc.add(diff);
-                // mem[str] = res;
                 std::cout << std::format("Returning: {}, for {}", loc.toStr(), str) << std::endl;
                 return loc;
             }
         }
     }
+    // 2N - A - B = (0, 0)
+    //
     for (const auto& [str0, subvec] : between) {
         const std::string& str1 = subvec.at(0);
         const std::string& str2 = subvec.at(1);
         if (str == str0) {
-            const auto newDiff = diff.multiply(2);
-            if (const auto loc = solver2(str1, newDiff); isValid(loc)) {
+            if (const auto loc = solver2(str1, diff.multiply(2).addOp("-" + str2)); isValid(loc)) {
+                std::cout << std::format("Returning2: {}, for {}", loc.toStr(), str) << std::endl;
                 return loc;
             }
-            if (const auto loc = solver2(str2, newDiff); isValid(loc)) {
+            if (const auto loc = solver2(str2, diff.multiply(2).addOp("-" + str1)); isValid(loc)) {
+                std::cout << std::format("Returning3: {}, for {}", loc.toStr(), str) << std::endl;
                 return loc;
             }
             for (const auto& [str0_t, subvec_t] : between) {
                 if (subvec == subvec_t) {
                     if (const auto loc = solver2(str0_t, diff); isValid(loc)) {
+                        std::cout << std::format("Returning4: {}, for {}", loc.toStr(), str0_t)
+                                  << std::endl;
                         return loc;
                     }
                 }
             }
         } else if (str == str1 or str == str2) {
-            if (const auto loc = solver2(str0, diff.divide(2)); isValid(loc)) {
+            if (const auto loc = solver2(str0, diff.addOp("+(" + str1 + " + " + str2 + ")/2"));
+                isValid(loc)) {
+                std::cout << std::format("Returning5: {}, for {}", loc.toStr(), str0) << std::endl;
                 return loc;
             }
         }
