@@ -39,6 +39,13 @@ struct Location {
         return ret;
     }
 
+    Location minus(const Location& other) const {
+        Location ret = *this;
+        ret.x -= other.x;
+        ret.y -= other.y;
+        return ret;
+    }
+
     Location divide(const int64_t divider) const {
         Location ret = *this;
         ret.x /= divider;
@@ -189,12 +196,10 @@ void printMem() {
 }
 
 std::set<std::string> visited;
-Location solver2(const std::string str, const Location diff) {
+Location solver2(const std::string str) {
     if (mem.contains(str)) {
-        std::cout << std::format("FOUND: str: {}, at: {}, diff: {}, operations: {}", str,
-                                 mem.at(str).toStr(), diff.toStr(), diff.operations)
-                  << std::endl;
-        return mem.at(str).add(diff);
+        std::cout << std::format("FOUND: str: {}, at: {}", str, mem.at(str).toStr()) << std::endl;
+        return mem.at(str);
     }
 
     const bool isFound = !visited.insert(str).second;
@@ -209,9 +214,11 @@ Location solver2(const std::string str, const Location diff) {
     for (const auto& [to, from, diffFrom] : froms) {
         if (to == str) {
             // std::cout << std::format("to: {} from: {}", to, from) << std::endl;
-            if (const auto loc = solver2(from, diff.add(diffFrom)); isValid(loc)) {
-                std::cout << std::format("Returning: {}, for {}", loc.toStr(), str) << std::endl;
-                return loc;
+            if (const auto loc = solver2(from); isValid(loc)) {
+                const auto res = loc.add(diffFrom);
+                std::cout << std::format("Returning: {}, for {}", res.toStr(), str) << std::endl;
+                mem[str] = res;
+                return res;
             }
         }
     }
@@ -221,28 +228,56 @@ Location solver2(const std::string str, const Location diff) {
         const std::string& str1 = subvec.at(0);
         const std::string& str2 = subvec.at(1);
         if (str == str0) {
-            if (const auto loc = solver2(str1, diff.multiply(2).addOp("-" + str2)); isValid(loc)) {
-                std::cout << std::format("Returning2: {}, for {}", loc.toStr(), str) << std::endl;
-                return loc;
-            }
-            if (const auto loc = solver2(str2, diff.multiply(2).addOp("-" + str1)); isValid(loc)) {
-                std::cout << std::format("Returning3: {}, for {}", loc.toStr(), str) << std::endl;
-                return loc;
+            if (const auto loc1 = solver2(str1); isValid(loc1)) {
+                if (const auto loc2 = solver2(str2); isValid(loc2)) {
+                    const auto res = loc1.add(loc2).divide(2);
+
+                    std::cout << std::format("Returning2: {}, for {}", res.toStr(), str)
+                              << std::endl;
+                    mem[str] = res;
+                    return res;
+                }
             }
             for (const auto& [str0_t, subvec_t] : between) {
-                if (subvec == subvec_t) {
-                    if (const auto loc = solver2(str0_t, diff); isValid(loc)) {
-                        std::cout << std::format("Returning4: {}, for {}", loc.toStr(), str0_t)
+                if (str0 != str0_t and subvec == subvec_t) {
+                    if (const auto res = solver2(str0_t); isValid(res)) {
+                        std::cout << std::format("Returning3: {}, for {}", res.toStr(), str0_t)
                                   << std::endl;
-                        return loc;
+                        mem[str] = res;
+                        mem[str0_t] = res;
+                        return res;
                     }
                 }
             }
         } else if (str == str1 or str == str2) {
-            if (const auto loc = solver2(str0, diff.addOp("+(" + str1 + " + " + str2 + ")/2"));
-                isValid(loc)) {
-                std::cout << std::format("Returning5: {}, for {}", loc.toStr(), str0) << std::endl;
-                return loc;
+            if (const auto loc0 = solver2(str0); isValid(loc0)) {
+                const auto str_t = str == str1 ? str2 : str1;
+                if (const auto loc1 = solver2(str_t); isValid(loc1)) {
+                    const auto res = loc0.multiply(2).minus(loc1);
+
+                    std::cout << std::format("Returning4: {}, for {}", res.toStr(), str0)
+                              << std::endl;
+                    mem[str] = res;
+                    return res;
+                }
+            }
+            for (const auto& [str0_t, subvec_t] : between) {
+                const std::string& str1_t = subvec.at(0);
+                const std::string& str2_t = subvec.at(1);
+                if (str0 == str0_t and
+                    ((str1 == str1_t and str != str2_t) or (str != str1_t and str2 == str2_t))) {
+                    if (const auto loc0 = solver2(str0_t); isValid(loc0)) {
+                        const auto str_t = str1 == str1_t ? str1 : str2;
+                        if (const auto loc1 = solver2(str_t); isValid(loc1)) {
+                            const auto res = loc0.multiply(2).minus(loc1);
+                            std::cout << std::format("Returning5: {}, for {}", res.toStr(), str0_t)
+                                      << std::endl;
+                            mem[str] = res;
+                            mem[str_t] = res;
+                            return res;
+                        }
+                    }
+                }
             }
         }
     }
@@ -348,7 +383,7 @@ int main(int argc, char* argv[]) {
     const auto vec = makeVec(input);
     parse(vec);
     test();
-    const auto res = solver2("X", {});
+    const auto res = solver2("X");
     std::cout << std::format("Solution is {},{}", res.x, res.y) << std::endl;
 
     printMem();
