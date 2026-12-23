@@ -261,13 +261,23 @@ Location solver2(const std::string str) {
                     return res;
                 }
             }
+            /*
+             * KK is between WRSFT and FQWKJ
+             * KK is between BVNJTV and FQWKJ
+             *
+             */
+            std::cout << std::format("finding match for ({}): {} {} {}", str, str0, str1, str2)
+                      << std::endl;
             for (const auto& [str0_t, subvec_t] : between) {
                 const std::string& str1_t = subvec.at(0);
                 const std::string& str2_t = subvec.at(1);
-                if (str0 == str0_t and
-                    ((str1 == str1_t and str != str2_t) or (str != str1_t and str2 == str2_t))) {
+                if (str0 == str0_t and (str1 == str1_t or str1 == str2_t) and
+                    (str2 == str1_t or str2 == str2_t) and str1_t != str and str2_t != str) {
                     if (const auto loc0 = solver2(str0_t); isValid(loc0)) {
                         const auto str_t = str1 == str1_t ? str1 : str2;
+                        std::cout << std::format("EV({}): {} {} {} - {} {} {}", str, str0, str1,
+                                                 str2, str0_t, str1_t, str2_t)
+                                  << std::endl;
                         if (const auto loc1 = solver2(str_t); isValid(loc1)) {
                             const auto res = loc0.multiply(2).minus(loc1);
                             std::cout << std::format("Returning5: {}, for {}", res.toStr(), str0_t)
