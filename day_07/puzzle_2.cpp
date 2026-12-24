@@ -275,7 +275,7 @@ Location solver2(const std::string search, std::set<std::string> visited) {
                 if (const auto loc2 = solver2(str2, visited); isValid(loc2)) {
                     const auto res = loc1.add(loc2).divide(2);
 
-                    std::cout << std::format("Returning2: {}, for {}", res.toStr(), search)
+                    std::cout << std::format("Returning0: {}, for {}", res.toStr(), search)
                               << std::endl;
                     mem[search] = res;
                     return res;
@@ -291,7 +291,7 @@ Location solver2(const std::string search, std::set<std::string> visited) {
                 if ((isValid(diff0) and isValid(diff1) and diff0 == diff1) or
                     (isValid(diff2) and isValid(diff3) and diff2 == diff3)) {
                     if (const auto res = solver2(str0_t, visited); isValid(res)) {
-                        std::cout << std::format("Returning9: {}, for {}", res.toStr(), str0_t)
+                        std::cout << std::format("Returning1: {}, for {}", res.toStr(), str0_t)
                                   << std::endl;
                         mem[search] = res;
                         mem[str0_t] = res;
@@ -304,7 +304,7 @@ Location solver2(const std::string search, std::set<std::string> visited) {
                 if (const auto loc2 = solver2(str2, visited); isValid(loc2)) {
                     const auto res = loc0.multiply(2).minus(loc2);
 
-                    std::cout << std::format("Returning4: {}, for {}", res.toStr(), search)
+                    std::cout << std::format("Returning2: {}, for {}", res.toStr(), search)
                               << std::endl;
                     mem[search] = res;
                     return res;
@@ -320,7 +320,7 @@ Location solver2(const std::string search, std::set<std::string> visited) {
                     (isValid(diff0) and isValid(diff2) and diff0 == diff2)) {
                     const std::string& search_t = isValid(diff1) ? str1_t : str2_t;
                     if (const auto res = solver2(search_t, visited); isValid(res)) {
-                        std::cout << std::format("Returning9: {}, for {}", res.toStr(), search_t)
+                        std::cout << std::format("Returning3: {}, for {}", res.toStr(), search_t)
                                   << std::endl;
                         mem[search] = res;
                         mem[search_t] = res;
@@ -351,7 +351,7 @@ Location solver2(const std::string search, std::set<std::string> visited) {
                     (isValid(diff0) and isValid(diff2) and diff0 == diff2)) {
                     const std::string& search_t = isValid(diff1) ? str1_t : str2_t;
                     if (const auto res = solver2(search_t, visited); isValid(res)) {
-                        std::cout << std::format("Returning9: {}, for {}", res.toStr(), search_t)
+                        std::cout << std::format("Returning5: {}, for {}", res.toStr(), search_t)
                                   << std::endl;
                         mem[search] = res;
                         mem[search_t] = res;
@@ -449,7 +449,8 @@ Location solver2(const std::string search, std::set<std::string> visited) {
             // std::cout << std::format("to: {} from: {}", to, from) << std::endl;
             if (const auto loc = solver2(from, visited); isValid(loc)) {
                 const auto res = loc.add(diffFrom);
-                std::cout << std::format("Returning: {}, for {}", res.toStr(), search) << std::endl;
+                std::cout << std::format("Returning6: {}, for {}", res.toStr(), search)
+                          << std::endl;
                 mem[search] = res;
                 return res;
             }
