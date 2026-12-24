@@ -270,19 +270,30 @@ Location solver2(const std::string search, std::set<std::string> visited) {
             std::cout << std::format("finding match for ({}): {} {} {}", search, str0, str1, str2)
                       << std::endl;
             for (const auto& [str0_t, subvec_t] : between) {
-                const std::string& str1_t = subvec.at(0);
-                const std::string& str2_t = subvec.at(1);
-                if (str0 == str0_t and search != str1_t and str2 == str2_t) {
-                    if (const auto res = solver2(str1_t, visited); isValid(res)) {
+                const std::string& str1_t = subvec_t.at(0);
+                const std::string& str2_t = subvec_t.at(1);
+                if (str0 != str0_t or search == str1_t or search == str2_t) {
+                    continue;
+                }
+                if (str1 == str1_t or str1 == str2_t) {
+                    const auto& search_t = str1 == str1_t ? str2_t : str1_t;
+                    std::cout << std::format("EV: ({}): {} {} {} - {} {} {}", search, str0, str1,
+                                             str2, str0_t, str1_t, str2_t)
+                              << std::endl;
+                    if (const auto res = solver2(search_t, visited); isValid(res)) {
                         mem[search] = res;
-                        mem[str1_t] = res;
+                        mem[search_t] = res;
                         return res;
                     }
                 }
-                if (str0 == str0_t and str1 == str1_t and search != str2_t) {
-                    if (const auto res = solver2(str2_t, visited); isValid(res)) {
+                if (str2 == str1_t or str2 == str2_t) {
+                    const auto& search_t = str2 == str2_t ? str1_t : str2_t;
+                    std::cout << std::format("EV: ({}): {} {} {} - {} {} {}", search, str0, str1,
+                                             str2, str0_t, str1_t, str2_t)
+                              << std::endl;
+                    if (const auto res = solver2(search_t, visited); isValid(res)) {
                         mem[search] = res;
-                        mem[str2_t] = res;
+                        mem[search_t] = res;
                         return res;
                     }
                 }
