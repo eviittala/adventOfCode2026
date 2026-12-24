@@ -195,15 +195,17 @@ void printMem() {
     std::cout << std::format("---- mem end ---- ") << std::endl;
 }
 
-Location solver2(const std::string str, std::set<std::string> visited) {
-    if (mem.contains(str)) {
-        std::cout << std::format("FOUND: str: {}, at: {}", str, mem.at(str).toStr()) << std::endl;
-        return mem.at(str);
+Location solver2(const std::string search, std::set<std::string> visited) {
+    if (mem.contains(search)) {
+        std::cout << std::format("FOUND: search: {}, at: {}", search, mem.at(search).toStr())
+                  << std::endl;
+        return mem.at(search);
     }
 
-    const bool isFound = !visited.insert(str).second;
+    const bool isFound = !visited.insert(search).second;
 
-    std::cout << std::format("Searching: {}, isFound: {}, mem size: {}", str, isFound, mem.size())
+    std::cout << std::format("Searching: {}, isFound: {}, mem size: {}", search, isFound,
+                             mem.size())
               << std::endl;
 
     if (isFound) {
@@ -211,12 +213,12 @@ Location solver2(const std::string str, std::set<std::string> visited) {
     }
 
     for (const auto& [to, from, diffFrom] : froms) {
-        if (to == str) {
+        if (to == search) {
             // std::cout << std::format("to: {} from: {}", to, from) << std::endl;
             if (const auto loc = solver2(from, visited); isValid(loc)) {
                 const auto res = loc.add(diffFrom);
-                std::cout << std::format("Returning: {}, for {}", res.toStr(), str) << std::endl;
-                mem[str] = res;
+                std::cout << std::format("Returning: {}, for {}", res.toStr(), search) << std::endl;
+                mem[search] = res;
                 return res;
             }
         }
@@ -226,14 +228,14 @@ Location solver2(const std::string str, std::set<std::string> visited) {
     for (const auto& [str0, subvec] : between) {
         const std::string& str1 = subvec.at(0);
         const std::string& str2 = subvec.at(1);
-        if (str == str0) {
+        if (search == str0) {
             if (const auto loc1 = solver2(str1, visited); isValid(loc1)) {
                 if (const auto loc2 = solver2(str2, visited); isValid(loc2)) {
                     const auto res = loc1.add(loc2).divide(2);
 
-                    std::cout << std::format("Returning2: {}, for {}", res.toStr(), str)
+                    std::cout << std::format("Returning2: {}, for {}", res.toStr(), search)
                               << std::endl;
-                    mem[str] = res;
+                    mem[search] = res;
                     return res;
                 }
             }
@@ -242,21 +244,21 @@ Location solver2(const std::string str, std::set<std::string> visited) {
                     if (const auto res = solver2(str0_t, visited); isValid(res)) {
                         std::cout << std::format("Returning3: {}, for {}", res.toStr(), str0_t)
                                   << std::endl;
-                        mem[str] = res;
+                        mem[search] = res;
                         mem[str0_t] = res;
                         return res;
                     }
                 }
             }
-        } else if (str == str1 or str == str2) {
+        } else if (search == str1 or search == str2) {
             if (const auto loc0 = solver2(str0, visited); isValid(loc0)) {
-                const auto str_t = str == str1 ? str2 : str1;
+                const auto str_t = search == str1 ? str2 : str1;
                 if (const auto loc1 = solver2(str_t, visited); isValid(loc1)) {
                     const auto res = loc0.multiply(2).minus(loc1);
 
                     std::cout << std::format("Returning4: {}, for {}", res.toStr(), str0)
                               << std::endl;
-                    mem[str] = res;
+                    mem[search] = res;
                     return res;
                 }
             }
@@ -265,32 +267,52 @@ Location solver2(const std::string str, std::set<std::string> visited) {
              * KK is between BVNJTV and FQWKJ
              *
              */
-            std::cout << std::format("finding match for ({}): {} {} {}", str, str0, str1, str2)
+            std::cout << std::format("finding match for ({}): {} {} {}", search, str0, str1, str2)
                       << std::endl;
             for (const auto& [str0_t, subvec_t] : between) {
                 const std::string& str1_t = subvec.at(0);
                 const std::string& str2_t = subvec.at(1);
-                if (str0 == str0_t and (str1 == str1_t or str1 == str2_t) and
-                    (str2 == str1_t or str2 == str2_t) and str1_t != str and str2_t != str) {
-                    if (const auto loc0 = solver2(str0_t, visited); isValid(loc0)) {
-                        const auto str_t = str1 == str1_t ? str1 : str2;
-                        std::cout << std::format("EV({}): {} {} {} - {} {} {}", str, str0, str1,
-                                                 str2, str0_t, str1_t, str2_t)
-                                  << std::endl;
-                        if (const auto loc1 = solver2(str_t, visited); isValid(loc1)) {
-                            const auto res = loc0.multiply(2).minus(loc1);
-                            std::cout << std::format("Returning5: {}, for {}", res.toStr(), str0_t)
-                                      << std::endl;
-                            mem[str] = res;
-                            mem[str_t] = res;
-                            return res;
-                        }
+                if (str0 == str0_t and search != str1_t and str2 == str2_t) {
+                    if (const auto res = solver2(str1_t, visited); isValid(res)) {
+                        mem[search] = res;
+                        mem[str1_t] = res;
+                        return res;
+                    }
+                }
+                if (str0 == str0_t and str1 == str1_t and search != str2_t) {
+                    if (const auto res = solver2(str2_t, visited); isValid(res)) {
+                        mem[search] = res;
+                        mem[str2_t] = res;
+                        return res;
                     }
                 }
             }
+            // for (const auto& [str0_t, subvec_t] : between) {
+            //     const std::string& str1_t = subvec.at(0);
+            //     const std::string& str2_t = subvec.at(1);
+            //     if (str0 == str0_t and (str1 == str1_t or str1 == str2_t) and
+            //         (str2 == str1_t or str2 == str2_t) and str1_t != search and str2_t != search)
+            //         { if (const auto loc0 = solver2(str0_t, visited); isValid(loc0)) {
+            //             const auto str_t = str1 == str1_t ? str1 : str2;
+            //             std::cout << std::format("EV({}): {} {} {} - {} {} {}", search, str0,
+            //             str1,
+            //                                      str2, str0_t, str1_t, str2_t)
+            //                       << std::endl;
+            //             if (const auto loc1 = solver2(str_t, visited); isValid(loc1)) {
+            //                 const auto res = loc0.multiply(2).minus(loc1);
+            //                 std::cout << std::format("Returning5: {}, for {}", res.toStr(),
+            //                 str0_t)
+            //                           << std::endl;
+            //                 mem[search] = res;
+            //                 mem[str_t] = res;
+            //                 return res;
+            //             }
+            //         }
+            //     }
+            // }
         }
     }
-    std::cout << std::format("No matches found for: {}", str) << std::endl;
+    std::cout << std::format("No matches found for: {}", search) << std::endl;
     return Location{};
 }
 
@@ -405,7 +427,7 @@ int main(int argc, char* argv[]) {
 // 13618,11849 // Not Right
 // X -> (40208,-3562) // Not right
 // 13763,12301 // Not right
-//
+// 12784,12496 // not right
 /*
 FOUND: NHJCW
 FRJKTS is -112,-25 from X
