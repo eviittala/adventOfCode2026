@@ -71,6 +71,10 @@ struct Location {
         return ret;
     }
 
+    bool operator==(const Location& other) const {
+        return this->x == other.x and this->y == other.y;
+    }
+
     std::string operations{};
 };
 
@@ -119,6 +123,16 @@ Location getDiff(const std::string& str) {
 std::map<std::string, Location> mem;
 std::vector<std::tuple<std::string, std::string, Location>> froms;
 std::vector<std::tuple<std::string, std::vector<std::string>>> between;
+
+Location getDiffBetween(const std::string& str0, const std::string& str1) {
+    for (const auto& [to, from, loc] : froms) {
+        if (to == str0 and from == str1) {
+            return loc;
+        }
+    }
+
+    return Location{};
+}
 
 std::set<std::string> pathMem;
 std::vector<std::string> findPath(const std::string next, const std::string& end,
@@ -175,16 +189,56 @@ Location calculateDiff(const std::string& start, const std::string& end) {
     return {INT64_MAX, INT64_MAX};
 }
 
-std::vector<std::tuple<std::string, std::string, std::string>> getBetweens(const std::string& str) {
-    std::vector<std::tuple<std::string, std::string, std::string>> ret;
+// std::map<std::string, Location> mem;
+// std::vector<std::tuple<std::string, std::string, Location>> froms;
+// std::vector<std::tuple<std::string, std::vector<std::string>>> between;
 
-    for (const auto& [str0, subvec] : between) {
-        if (str0 == str) {
-            ret.push_back({str0, subvec.at(0), subvec.at(1)});
+void printSearchStr(const std::string& search) {
+    std::cout << std::format("--- No matches found for: {}", search) << std::endl;
+    std::set<std::string> prints;
+    const std::string re = "\\b" + search + "\\b";
+
+    for (const auto& [str, loc] : mem) {
+        if (std::regex_search(str, std::regex(re))) {
+            prints.insert(str);
         }
     }
+    for (const auto& [to, from, loc] : froms) {
+        if (std::regex_search(to, std::regex(re))) {
+            prints.insert(to);
+            prints.insert(from);
+        }
+    }
+    for (const auto& [str, betweens] : between) {
+        const auto& str1 = betweens.at(0);
+        const auto& str2 = betweens.at(1);
+        if (std::regex_search(str, std::regex(re)) or std::regex_search(str1, std::regex(re)) or
+            std::regex_search(str2, std::regex(re))) {
+            prints.insert(str);
+            prints.insert(str1);
+            prints.insert(str2);
+        }
+    }
+    auto isFound = [&prints](const std::string& str) -> bool { return prints.contains(str); };
 
-    return ret;
+    for (const auto& [str, loc] : mem) {
+        if (isFound(str)) {
+            std::cout << std::format("{} is at {}", str, loc.toStr()) << std::endl;
+        }
+    }
+    for (const auto& [to, from, loc] : froms) {
+        if (isFound(to)) {
+            std::cout << std::format("{} is {} from {}", to, loc.toStr(), from) << std::endl;
+        }
+    }
+    for (const auto& [str, betweens] : between) {
+        const auto& str1 = betweens.at(0);
+        const auto& str2 = betweens.at(1);
+        if (isFound(str) or isFound(str1) or isFound(str2)) {
+            std::cout << std::format("{} is between {} and {}", str, str1, str2) << std::endl;
+        }
+    }
+    std::cout << std::format("----------------------") << std::endl;
 }
 
 void printMem() {
@@ -267,8 +321,9 @@ Location solver2(const std::string search, std::set<std::string> visited) {
              * KK is between BVNJTV and FQWKJ
              *
              */
-            std::cout << std::format("finding match for ({}): {} {} {}", search, str0, str1, str2)
-                      << std::endl;
+            // std::cout << std::format("finding match for ({}): {} {} {}", search, str0, str1,
+            // str2)
+            //           << std::endl;
             for (const auto& [str0_t, subvec_t] : between) {
                 const std::string& str1_t = subvec_t.at(0);
                 const std::string& str2_t = subvec_t.at(1);
@@ -281,6 +336,9 @@ Location solver2(const std::string search, std::set<std::string> visited) {
                                              str2, str0_t, str1_t, str2_t)
                               << std::endl;
                     if (const auto res = solver2(search_t, visited); isValid(res)) {
+
+                        std::cout << std::format("Returning5: {}, for {}", res.toStr(), search_t)
+                                  << std::endl;
                         mem[search] = res;
                         mem[search_t] = res;
                         return res;
@@ -292,38 +350,62 @@ Location solver2(const std::string search, std::set<std::string> visited) {
                                              str2, str0_t, str1_t, str2_t)
                               << std::endl;
                     if (const auto res = solver2(search_t, visited); isValid(res)) {
+                        std::cout << std::format("Returning6: {}, for {}", res.toStr(), search_t)
+                                  << std::endl;
                         mem[search] = res;
                         mem[search_t] = res;
                         return res;
                     }
                 }
             }
-            // for (const auto& [str0_t, subvec_t] : between) {
-            //     const std::string& str1_t = subvec.at(0);
-            //     const std::string& str2_t = subvec.at(1);
-            //     if (str0 == str0_t and (str1 == str1_t or str1 == str2_t) and
-            //         (str2 == str1_t or str2 == str2_t) and str1_t != search and str2_t != search)
-            //         { if (const auto loc0 = solver2(str0_t, visited); isValid(loc0)) {
-            //             const auto str_t = str1 == str1_t ? str1 : str2;
-            //             std::cout << std::format("EV({}): {} {} {} - {} {} {}", search, str0,
-            //             str1,
-            //                                      str2, str0_t, str1_t, str2_t)
-            //                       << std::endl;
-            //             if (const auto loc1 = solver2(str_t, visited); isValid(loc1)) {
-            //                 const auto res = loc0.multiply(2).minus(loc1);
-            //                 std::cout << std::format("Returning5: {}, for {}", res.toStr(),
-            //                 str0_t)
-            //                           << std::endl;
-            //                 mem[search] = res;
-            //                 mem[str_t] = res;
-            //                 return res;
-            //             }
-            //         }
-            //     }
-            // }
+            for (const auto& [str0_t, subvec_t] : between) {
+                const std::string& str1_t = subvec_t.at(0);
+                const std::string& str2_t = subvec_t.at(1);
+                const auto diff0 = getDiffBetween(str1, str1_t);
+                const auto diff1 = getDiffBetween(str2, str2_t);
+                const auto diff2 = getDiffBetween(str1, str2_t);
+                const auto diff3 = getDiffBetween(str2, str1_t);
+
+                // if (search == "KWKQR") {
+                //     std::cout << std::format("Diffs for: {}, {}, {}, {}, {}", search,
+                //     diff0.toStr(),
+                //                              diff1.toStr(), diff2.toStr(), diff3.toStr())
+                //               << std::endl;
+                // }
+
+                if (isValid(diff0) and isValid(diff1) and diff0 == diff1) {
+                    std::cout << std::format("Connection found1: {},{},{} -> {},{},{}", str0, str1,
+                                             str2, str0_t, str1_t, str2_t)
+                              << std::endl;
+                    const auto& str_t = search == str1 ? str1_t : str2_t;
+                    if (const auto res = solver2(str_t, visited); isValid(res)) {
+
+                        std::cout << std::format("Returning7: {}, for {}", res.toStr(), str_t)
+                                  << std::endl;
+                        mem[search] = res;
+                        mem[str_t] = res;
+                        return res;
+                    }
+                }
+
+                if (isValid(diff2) and isValid(diff3) and diff2 == diff3) {
+                    std::cout << std::format("Connection found2: {},{},{} -> {},{},{}", str0, str1,
+                                             str2, str0_t, str1_t, str2_t)
+                              << std::endl;
+                    const auto& str_t = search == str1 ? str2_t : str1_t;
+                    if (const auto res = solver2(str_t, visited); isValid(res)) {
+
+                        std::cout << std::format("Returning8: {}, for {}", res.toStr(), str_t)
+                                  << std::endl;
+                        mem[search] = res;
+                        mem[str_t] = res;
+                        return res;
+                    }
+                }
+            }
         }
     }
-    std::cout << std::format("No matches found for: {}", search) << std::endl;
+    printSearchStr(search);
     return Location{};
 }
 
@@ -421,6 +503,7 @@ void test() {
 int main(int argc, char* argv[]) {
     // Check this:
     // https://www.reddit.com/r/adventofcode/comments/1yez2i0/2026_day_7_part_2_why_your_solution_for_part_2/
+    // https://forum.ada-lang.io/t/2026-day-7-lava-flows/5077
     const auto input = readInput();
     const auto vec = makeVec(input);
     parse(vec);
