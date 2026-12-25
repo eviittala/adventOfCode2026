@@ -492,6 +492,64 @@ void test() {
     std::cout << "UNIT TESTS ENDS" << std::endl;
 }
 
+void doVerification(const std::vector<std::string>& vec) {
+    std::smatch sm;
+
+    for (const auto& line : vec) {
+        if (std::regex_match(line, sm, reAt)) {
+            const std::string str0 = sm[1];
+            const Location loc{std::stoi(sm[2]), std::stoi(sm[3])};
+            if (mem.contains(str0)) {
+                if (not(mem.at(str0) == loc)) {
+                    std::cout << std::format("ERROR: {} is not same {} : {}", str0,
+                                             mem.at(str0).toStr(), loc.toStr())
+                              << std::endl;
+                }
+            } else {
+                std::cout << std::format("Cannot do verification for str: {}", str0) << std::endl;
+            }
+
+        } else if (std::regex_match(line, sm, reFrom)) {
+            const std::string str0 = sm[1];
+            const std::string str1 = sm[6];
+            const Location loc{getDiff(line)};
+            if (mem.contains(str0) and mem.contains(str1)) {
+                const auto diff = mem.at(str0).getDiff(mem.at(str1));
+                if (not(loc == diff)) {
+                    std::cout << std::format("ERROR: str0: {} is not same than str1: {}, {} != {}",
+                                             str0, str1, loc.toStr(), diff.toStr())
+                              << std::endl;
+                }
+            }
+        } else if (std::regex_match(line, sm, reBetween)) {
+            const std::string str0 = sm[1];
+            const std::string str1 = sm[2];
+            const std::string str2 = sm[3];
+            if (mem.contains(str0) and mem.contains(str1) and mem.contains(str2)) {
+                if (not(mem.at(str0) == mem.at(str1).add(mem.at(str2)).divide(2))) {
+                    std::cout
+                        << std::format(
+                               "ERROR: str0 {} ({}) is not between str1: {} ({}) and str2: {} ({})",
+                               str0, mem.at(str0).toStr(), str1, mem.at(str1).toStr(), str2,
+                               mem.at(str2).toStr())
+                        << std::endl;
+                }
+            } /*else {
+                std::cout << std::format("Cannot do verification for str0: {}, str1: {}, str2: {}",
+                                         str0, str1, str2)
+                          << std::endl;
+            }*/
+            // std::vector<std::string> subvec{str1, str2};
+            //    std::sort(std::begin(subvec), std::end(subvec));
+            //    between.push_back({str0, subvec});
+            //} else {
+            //    std::cout << "Error in parse!" << std::endl;
+            //}
+        }
+    }
+    std::cout << std::format("Verification over") << std::endl;
+}
+
 int main(int argc, char* argv[]) {
     // Check this:
     // https://www.reddit.com/r/adventofcode/comments/1yez2i0/2026_day_7_part_2_why_your_solution_for_part_2/
@@ -504,6 +562,7 @@ int main(int argc, char* argv[]) {
     std::cout << std::format("Solution is {},{}", res.x, res.y) << std::endl;
 
     printMem();
+    doVerification(vec);
     return EXIT_SUCCESS;
 }
 
