@@ -60,6 +60,11 @@ struct Location {
         return ret;
     }
 
+    Location getDiff(const Location& other) const {
+        Location diff = *this;
+        return diff.minus(other);
+    }
+
     std::string toStr() const {
         const std::string ret = "(" + std::to_string(x) + "," + std::to_string(y) + ")";
         return ret;
@@ -125,6 +130,14 @@ std::vector<std::tuple<std::string, std::string, Location>> froms;
 std::vector<std::tuple<std::string, std::vector<std::string>>> between;
 
 Location getDiffBetween(const std::string& str0, const std::string& str1) {
+    if (str0 == str1) {
+        return Location{0, 0};
+    }
+    if (mem.contains(str0) and mem.contains(str1)) {
+        const auto loc0 = mem.at(str0);
+        const auto loc1 = mem.at(str1);
+        return loc0.getDiff(loc1);
+    }
     for (const auto& [to, from, loc] : froms) {
         if (to == str0 and from == str1) {
             return loc;
@@ -255,26 +268,24 @@ Location solver2(const std::string search, std::set<std::string> visited) {
                   << std::endl;
         return mem.at(search);
     }
-
     const bool isFound = !visited.insert(search).second;
+    if (isFound) {
+        return Location{};
+    }
 
     std::cout << std::format("Searching: {}, isFound: {}, mem size: {}", search, isFound,
                              mem.size())
               << std::endl;
-
-    if (isFound) {
-        return Location{};
-    }
     // 2N - A - B = (0, 0)
     // https://forum.ada-lang.io/t/2026-day-7-lava-flows/5077
     for (const auto& [str0, subvec] : between) {
         const std::string& str1 = subvec.at(0);
         const std::string& str2 = subvec.at(1);
         if (search == str0) {
+            std::cout << std::format("Between: {},{},{}", str0, str1, str2) << std::endl;
             if (const auto loc1 = solver2(str1, visited); isValid(loc1)) {
                 if (const auto loc2 = solver2(str2, visited); isValid(loc2)) {
                     const auto res = loc1.add(loc2).divide(2);
-
                     std::cout << std::format("Returning0: {}, for {}", res.toStr(), search)
                               << std::endl;
                     mem[search] = res;
@@ -282,28 +293,30 @@ Location solver2(const std::string search, std::set<std::string> visited) {
                 }
             }
             for (const auto& [str0_t, subvec_t] : between) {
-                const std::string& str1_t = subvec_t.at(0);
-                const std::string& str2_t = subvec_t.at(1);
-                const auto diff0 = getDiffBetween(str1, str1_t);
-                const auto diff1 = getDiffBetween(str2, str2_t);
-                const auto diff2 = getDiffBetween(str1, str2_t);
-                const auto diff3 = getDiffBetween(str2, str1_t);
-                if ((isValid(diff0) and isValid(diff1) and diff0 == diff1) or
-                    (isValid(diff2) and isValid(diff3) and diff2 == diff3)) {
-                    if (const auto res = solver2(str0_t, visited); isValid(res)) {
-                        std::cout << std::format("Returning1: {}, for {}", res.toStr(), str0_t)
-                                  << std::endl;
-                        mem[search] = res;
-                        mem[str0_t] = res;
-                        return res;
+                if (str0_t != search) {
+                    const std::string& str1_t = subvec_t.at(0);
+                    const std::string& str2_t = subvec_t.at(1);
+                    const auto diff0 = getDiffBetween(str1, str1_t);
+                    const auto diff1 = getDiffBetween(str2, str2_t);
+                    const auto diff2 = getDiffBetween(str1, str2_t);
+                    const auto diff3 = getDiffBetween(str2, str1_t);
+                    if ((isValid(diff0) and isValid(diff1) and diff0 == diff1) or
+                        (isValid(diff2) and isValid(diff3) and diff2 == diff3)) {
+                        if (const auto res = solver2(str0_t, visited); isValid(res)) {
+                            std::cout << std::format("Returning1: {}, for {}", res.toStr(), str0_t)
+                                      << std::endl;
+                            mem[search] = res;
+                            mem[str0_t] = res;
+                            return res;
+                        }
                     }
                 }
             }
         } else if (search == str1) {
+            std::cout << std::format("Between: {},{},{}", str0, str1, str2) << std::endl;
             if (const auto loc0 = solver2(str0, visited); isValid(loc0)) {
                 if (const auto loc2 = solver2(str2, visited); isValid(loc2)) {
                     const auto res = loc0.multiply(2).minus(loc2);
-
                     std::cout << std::format("Returning2: {}, for {}", res.toStr(), search)
                               << std::endl;
                     mem[search] = res;
@@ -313,49 +326,53 @@ Location solver2(const std::string search, std::set<std::string> visited) {
             for (const auto& [str0_t, subvec_t] : between) {
                 const std::string& str1_t = subvec_t.at(0);
                 const std::string& str2_t = subvec_t.at(1);
-                const auto diff0 = getDiffBetween(str0, str0_t);
-                const auto diff1 = getDiffBetween(str2, str2_t);
-                const auto diff2 = getDiffBetween(str2, str1_t);
-                if ((isValid(diff0) and isValid(diff1) and diff0 == diff1) or
-                    (isValid(diff0) and isValid(diff2) and diff0 == diff2)) {
-                    const std::string& search_t = isValid(diff1) ? str1_t : str2_t;
-                    if (const auto res = solver2(search_t, visited); isValid(res)) {
-                        std::cout << std::format("Returning3: {}, for {}", res.toStr(), search_t)
-                                  << std::endl;
-                        mem[search] = res;
-                        mem[search_t] = res;
-                        return res;
+                if (str1_t != search) {
+                    const auto diff0 = getDiffBetween(str0, str0_t);
+                    const auto diff1 = getDiffBetween(str2, str2_t);
+                    const auto diff2 = getDiffBetween(str2, str1_t);
+                    if ((isValid(diff0) and isValid(diff1) and diff0 == diff1) or
+                        (isValid(diff0) and isValid(diff2) and diff0 == diff2)) {
+                        const std::string& search_t = isValid(diff1) ? str1_t : str2_t;
+                        if (const auto res = solver2(search_t, visited); isValid(res)) {
+                            std::cout
+                                << std::format("Returning3: {}, for {}", res.toStr(), search_t)
+                                << std::endl;
+                            mem[search] = res;
+                            mem[search_t] = res;
+                            return res;
+                        }
                     }
                 }
             }
-            // TODO Eero: Calculate diff str0-> str0_t, str2 -> str2_t
         } else if (search == str2) {
+            std::cout << std::format("Between: {},{},{}", str0, str1, str2) << std::endl;
             if (const auto loc0 = solver2(str0, visited); isValid(loc0)) {
                 if (const auto loc1 = solver2(str1, visited); isValid(loc1)) {
                     const auto res = loc0.multiply(2).minus(loc1);
-
                     std::cout << std::format("Returning4: {}, for {}", res.toStr(), search)
                               << std::endl;
                     mem[search] = res;
                     return res;
                 }
             }
-            // TODO Eero: Calculate diff str0-> str0_t, str1 -> str1_t
             for (const auto& [str0_t, subvec_t] : between) {
                 const std::string& str1_t = subvec_t.at(0);
                 const std::string& str2_t = subvec_t.at(1);
-                const auto diff0 = getDiffBetween(str0, str0_t);
-                const auto diff1 = getDiffBetween(str1, str1_t);
-                const auto diff2 = getDiffBetween(str1, str2_t);
-                if ((isValid(diff0) and isValid(diff1) and diff0 == diff1) or
-                    (isValid(diff0) and isValid(diff2) and diff0 == diff2)) {
-                    const std::string& search_t = isValid(diff1) ? str2_t : str1_t;
-                    if (const auto res = solver2(search_t, visited); isValid(res)) {
-                        std::cout << std::format("Returning5: {}, for {}", res.toStr(), search_t)
-                                  << std::endl;
-                        mem[search] = res;
-                        mem[search_t] = res;
-                        return res;
+                if (str2_t != search) {
+                    const auto diff0 = getDiffBetween(str0, str0_t);
+                    const auto diff1 = getDiffBetween(str1, str1_t);
+                    const auto diff2 = getDiffBetween(str1, str2_t);
+                    if ((isValid(diff0) and isValid(diff1) and diff0 == diff1) or
+                        (isValid(diff0) and isValid(diff2) and diff0 == diff2)) {
+                        const std::string& search_t = isValid(diff1) ? str2_t : str1_t;
+                        if (const auto res = solver2(search_t, visited); isValid(res)) {
+                            std::cout
+                                << std::format("Returning5: {}, for {}", res.toStr(), search_t)
+                                << std::endl;
+                            mem[search] = res;
+                            mem[search_t] = res;
+                            return res;
+                        }
                     }
                 }
             }
@@ -368,7 +385,7 @@ Location solver2(const std::string search, std::set<std::string> visited) {
     }
 
     for (const auto& [to, from, diffFrom] : froms) {
-        if (to == search) {
+        if (to == search and not visited.contains(from)) {
             // std::cout << std::format("to: {} from: {}", to, from) << std::endl;
             if (const auto loc = solver2(from, visited); isValid(loc)) {
                 const auto res = loc.add(diffFrom);
@@ -497,6 +514,7 @@ int main(int argc, char* argv[]) {
 // X -> (40208,-3562) // Not right
 // 13763,12301 // Not right
 // 12784,12496 // not right
+// 13925,11502 // Not right
 /*
 FOUND: NHJCW
 FRJKTS is -112,-25 from X
