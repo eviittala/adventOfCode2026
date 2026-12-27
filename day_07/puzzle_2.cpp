@@ -29,8 +29,8 @@ std::vector<std::string> makeVec(const std::string& str) {
 }
 
 struct Location {
-    int64_t x{INT64_MAX};
-    int64_t y{INT64_MAX};
+    float x{std::numeric_limits<float>::max()};
+    float y{std::numeric_limits<float>::max()};
 
     Location add(const Location& other) const {
         Location ret = *this;
@@ -83,21 +83,13 @@ struct Location {
     std::string operations{};
 };
 
-Location getBetween(const Location vals_0, const Location vals_1) {
-    const auto [x_0, y_0, op0] = vals_0;
-    const auto [x_1, y_1, op1] = vals_1;
-    const int64_t between_x = std::min(x_0, x_1) + std::abs((int)x_0 - (int)x_1) / 2;
-    const int64_t between_y = std::min(y_0, y_1) + std::abs((int)y_0 - (int)y_1) / 2;
-    return {between_x, between_y};
-}
-
 Location getBetweenVal(const Location vals_0, const Location vals_1) {
     const auto [x_0, y_0, op0] = vals_0;
     const auto [x_1, y_1, op1] = vals_1;
     const int64_t diff_x = std::max(x_0, x_1) - std::min(x_0, x_1);
     const int64_t diff_y = std::max(y_0, y_1) - std::min(y_0, y_1);
-    const int64_t between_x = x_0 < x_1 ? x_0 - diff_x : x_0 + diff_x;
-    const int64_t between_y = y_0 < y_1 ? y_0 - diff_y : y_0 + diff_y;
+    const auto between_x = x_0 < x_1 ? x_0 - diff_x : x_0 + diff_x;
+    const auto between_y = y_0 < y_1 ? y_0 - diff_y : y_0 + diff_y;
     return {between_x, between_y};
 }
 
@@ -111,14 +103,17 @@ const std::regex reAt(R"((\w+) is at (\d+),(\d+))");
 const std::regex reFrom(R"((\w+) is ([-+])(\d+),([-+])(\d+) from (\w+))");
 const std::regex reBetween(R"((\w+) is between (\w+) and (\w+))");
 
-bool isValid(const Location& loc) { return loc.x != INT64_MAX and loc.y != INT64_MAX; }
+bool isValid(const Location& loc) {
+    return loc.x != std::numeric_limits<float>::max() and
+           loc.y != std::numeric_limits<float>::max();
+}
 
 Location getDiff(const std::string& str) {
     std::smatch sm;
     const std::regex re(R"(([-+])(\d+),([-+])(\d+))");
 
     if (std::regex_search(str, sm, re)) {
-        return {std::stoi(sm[1].str() + sm[2].str()), std::stoi(sm[3].str() + sm[4].str())};
+        return {std::stof(sm[1].str() + sm[2].str()), std::stof(sm[3].str() + sm[4].str())};
     }
 
     std::cout << "Error in getDiff" << std::endl;
@@ -131,12 +126,18 @@ std::vector<std::tuple<std::string, std::vector<std::string>>> between;
 
 Location getDiffBetween(const std::string& str0, const std::string& str1) {
     if (str0 == str1) {
+        std::cout << std::format("getDiffBetween: str0: {}, str1: {} diff: (0,0)", str0, str1)
+                  << std::endl;
         return Location{0, 0};
     }
     if (mem.contains(str0) and mem.contains(str1)) {
         const auto loc0 = mem.at(str0);
         const auto loc1 = mem.at(str1);
-        return loc0.getDiff(loc1);
+        const auto diff = loc0.getDiff(loc1);
+        std::cout << std::format("getDiffBetween: str0: {}, str1: {} diff: {}", str0, str1,
+                                 diff.toStr())
+                  << std::endl;
+        return diff;
     }
     for (const auto& [to, from, loc] : froms) {
         if (to == str0 and from == str1) {
@@ -171,35 +172,6 @@ std::vector<std::string> findPath(const std::string next, const std::string& end
     }
 
     return {};
-}
-
-Location calculateDiff(const std::string& start, const std::string& end) {
-    if (start == end) {
-        return {0, 0};
-    }
-    pathMem.clear();
-    const auto path = findPath(start, end, {});
-    // std::cout << "Path found for: " << start << " -> " << end << std::endl;
-    // for (size_t i{}; i < path.size(); i += 2) {
-    //    std::cout << std::format("{} -> {}", path.at(i), path.at(i + 1)) << std::endl;
-    //}
-    size_t i{};
-    Location ret{0, 0};
-    while (i < path.size()) {
-        for (const auto& [to, from, diff] : froms) {
-            if (to == path.at(i) and from == path.at(i + 1)) {
-                // std::cout << std::format("Path {} -> {}", path.at(i), path.at(i + 1)) <<
-                // std::endl;
-                ret = ret.add(diff);
-                i += 2;
-                if (path.size() <= i) {
-                    return ret;
-                }
-            }
-        }
-    }
-
-    return {INT64_MAX, INT64_MAX};
 }
 
 // std::map<std::string, Location> mem;
@@ -407,7 +379,7 @@ void parse(const std::vector<std::string>& vec) {
     for (const auto& line : vec) {
         if (std::regex_match(line, sm, reAt)) {
             const std::string str0 = sm[1];
-            const Location loc{std::stoi(sm[2]), std::stoi(sm[3])};
+            const Location loc{std::stof(sm[2]), std::stof(sm[3])};
             assert(not mem.contains(str0));
             mem[str0] = loc;
         } else if (std::regex_match(line, sm, reFrom)) {
@@ -431,13 +403,6 @@ void parse(const std::vector<std::string>& vec) {
 
 void test() {
     std::cout << "UNIT TESTS STARTS" << std::endl;
-    {
-        const Location loc0{10, 10};
-        const Location loc1{20, 30};
-        const auto res = getBetween(loc0, loc1);
-        assert(15 == res.x);
-        assert(20 == res.y);
-    }
     {
         const Location loc0{15, 20};
         const Location loc1{20, 30};
@@ -471,24 +436,6 @@ void test() {
         assert(30 == res2.x);
         assert(20 == res2.y);
     }
-    {
-        const auto diff = calculateDiff("PMD", "HWMQS");
-        std::cout << "Diff result: " << diff.toStr() << std::endl;
-        assert(-137 == diff.x);
-        assert(26 == diff.y);
-        const auto diff2 = calculateDiff("HWMQS", "PMD");
-        std::cout << "Diff result: " << diff2.toStr() << std::endl;
-        assert(137 == diff2.x);
-        assert(-26 == diff2.y);
-        const auto diff3 = calculateDiff("JTHPV", "RVPGDM");
-        std::cout << "Diff result: " << diff3.toStr() << std::endl;
-        assert(206 == diff3.x);
-        assert((-35 - 114) == diff3.y);
-        const auto diff4 = calculateDiff("RVPGDM", "JTHPV");
-        std::cout << "Diff result: " << diff4.toStr() << std::endl;
-        assert(-206 == diff4.x);
-        assert(149 == diff4.y);
-    }
     std::cout << "UNIT TESTS ENDS" << std::endl;
 }
 
@@ -498,7 +445,7 @@ void doVerification(const std::vector<std::string>& vec) {
     for (const auto& line : vec) {
         if (std::regex_match(line, sm, reAt)) {
             const std::string str0 = sm[1];
-            const Location loc{std::stoi(sm[2]), std::stoi(sm[3])};
+            const Location loc{std::stof(sm[2]), std::stof(sm[3])};
             if (mem.contains(str0)) {
                 if (not(mem.at(str0) == loc)) {
                     std::cout << std::format("ERROR: {} is not same {} : {}", str0,
@@ -559,6 +506,7 @@ int main(int argc, char* argv[]) {
     parse(vec);
     test();
     const auto res = solver2("X", {});
+    // const auto res = solver2("SHOVEL", {});
     std::cout << std::format("Solution is {},{}", res.x, res.y) << std::endl;
 
     printMem();
@@ -574,6 +522,8 @@ int main(int argc, char* argv[]) {
 // 13763,12301 // Not right
 // 12784,12496 // not right
 // 13925,11502 // Not right
+// 13926,11502 // Not right
+// X -> (13925.875,11502.4375)
 /*
 FOUND: NHJCW
 FRJKTS is -112,-25 from X
