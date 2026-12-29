@@ -356,6 +356,13 @@ void test() {
         assert(48 == res.x);
         assert(-125 == res.y);
     }
+    {
+        const Location loc1{100, 100};
+        const Location loc2{10, 10};
+        const auto res = loc1.multiply(2).minus(loc2);
+        assert(190 == res.x);
+        assert(190 == res.y);
+    }
     std::cout << "UNIT TESTS ENDS" << std::endl;
 }
 
